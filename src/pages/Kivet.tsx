@@ -5,6 +5,8 @@ import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
 import type { NewMovement, Product, StockRow, UsagePlace } from '../lib/types'
 import { Field, Loading, Notice } from '../components/ui'
+import { SearchSelect } from '../components/SearchSelect'
+import { productOptions } from '../lib/search'
 
 export default function Kivet() {
   const { locations, session } = useAuth()
@@ -96,12 +98,13 @@ export default function Kivet() {
           </select>
         </Field>
         <Field label="Termék">
-          <select value={productId} onChange={(e) => { setProductId(e.target.value); setStockKey('') }} required>
-            <option value="">— válassz —</option>
-            {products.data?.map((p) => (
-              <option key={p.id} value={p.id}>{p.nev}</option>
-            ))}
-          </select>
+          <SearchSelect
+            options={productOptions(products.data)}
+            value={productId}
+            onChange={(v) => { setProductId(v); setStockKey('') }}
+            placeholder="Keresés név vagy cikkszám szerint…"
+            required
+          />
         </Field>
         <Field label="Tétel (LOT / lejárat)">
           <select value={stockKey} onChange={(e) => setStockKey(e.target.value)} disabled={!rows.length}>

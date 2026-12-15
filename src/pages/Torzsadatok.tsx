@@ -5,6 +5,7 @@ import { useQuery } from '../lib/useQuery'
 import { useAuth } from '../auth/AuthProvider'
 import type { Category, Location, Product, Profile, UsagePlace } from '../lib/types'
 import { Field, Loading, Modal, Notice, Toggle } from '../components/ui'
+import { matches } from '../lib/search'
 
 // Admin-only CRUD a törzsadatokhoz (spec 4.5). A hozzáférés két szinten védett:
 // (1) az App.tsx navigációja eleve csak Adminnak mutatja ezt a képernyőt,
@@ -345,6 +346,10 @@ function ProductsAdmin() {
   const [kategoriaId, setKategoriaId] = useState('')
   const [minMennyiseg, setMinMennyiseg] = useState('')
   const [aktiv, setAktiv] = useState(true)
+  const [kereses, setKereses] = useState('')
+  const shown = (list.data ?? []).filter(
+    (p) => !kereses || matches(`${p.nev} ${p.cikkszam ?? ''} ${p.kategoriak?.nev ?? ''}`, kereses),
+  )
   const [open, setOpen] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [status, setStatus] = useState<Status | null>(null)
@@ -427,6 +432,14 @@ function ProductsAdmin() {
       </Modal>
 
       <div className="toolbar">
+        <input
+          type="search"
+          className="search-input"
+          aria-label="Termék keresése"
+          value={kereses}
+          onChange={(e) => setKereses(e.target.value)}
+          placeholder="Keresés név, cikkszám vagy kategória szerint…"
+        />
         {status && <Notice kind={status.kind}>{status.text}</Notice>}
         <button type="button" onClick={startNew}>+ Új termék</button>
       </div>
@@ -436,7 +449,7 @@ function ProductsAdmin() {
         <table>
           <thead><tr><th>Név</th><th>Cikkszám</th><th>Egység</th><th>Kategória</th><th className="num">Minimum</th><th>Aktív</th><th></th></tr></thead>
           <tbody>
-            {list.data?.map((p) => (
+            {shown.map((p) => (
               <tr key={p.id}>
                 <td className="wrap">{p.nev}</td>
                 <td>{p.cikkszam ?? '—'}</td>
@@ -452,6 +465,7 @@ function ProductsAdmin() {
                 </td>
               </tr>
             ))}
+            {!list.loading && kereses && !shown.length && <tr><td colSpan={7} className="muted">Nincs a keresésnek megfelelő termék.</td></tr>}
           </tbody>
         </table>
       </div>

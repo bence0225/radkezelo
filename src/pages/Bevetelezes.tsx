@@ -5,6 +5,8 @@ import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
 import type { NewMovement, Product } from '../lib/types'
 import { Field, Loading, Notice } from '../components/ui'
+import { SearchSelect } from '../components/SearchSelect'
+import { productOptions } from '../lib/search'
 
 export default function Bevetelezes() {
   const { locations, session } = useAuth()
@@ -75,14 +77,13 @@ export default function Bevetelezes() {
           </select>
         </Field>
         <Field label="Termék">
-          <select value={productId} onChange={(e) => setProductId(e.target.value)} required>
-            <option value="">— válassz —</option>
-            {products.data?.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nev}{p.cikkszam ? ` (${p.cikkszam})` : ''}
-              </option>
-            ))}
-          </select>
+          <SearchSelect
+            options={productOptions(products.data)}
+            value={productId}
+            onChange={setProductId}
+            placeholder="Keresés név vagy cikkszám szerint…"
+            required
+          />
         </Field>
         <Field label={`Mennyiség${product ? ` (${product.mertekegyseg})` : ''}`}>
           <input type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} required />

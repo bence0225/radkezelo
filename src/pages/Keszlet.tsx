@@ -5,6 +5,7 @@ import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
 import type { StockRow } from '../lib/types'
 import { Field, Loading } from '../components/ui'
+import { matches } from '../lib/search'
 
 /** Értesítésből érkezve: erre a termékre/lerakatra ugrik a lista. A key kattintásonként új. */
 export interface StockFocus { productId: number; locationId: number; key: number }
@@ -12,6 +13,7 @@ export interface StockFocus { productId: number; locationId: number; key: number
 export default function Keszlet({ focus = null }: { focus?: StockFocus | null }) {
   const { locations } = useAuth()
   const [locationId, setLocationId] = useState(focus ? String(focus.locationId) : '')
+  const [kereses, setKereses] = useState('')
   const tableRef = useRef<HTMLDivElement>(null)
   const scrolledFor = useRef<number | null>(null)
 
@@ -20,6 +22,7 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
   if (focus && focus.key !== seenFocusKey) {
     setSeenFocusKey(focus.key)
     setLocationId(String(focus.locationId))
+    setKereses('') // a keresés ne rejtse el a kiemelt terméket
   }
 
   const stock = useQuery(() => {
@@ -42,7 +45,12 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
     return total < 0 || (min != null && total < min)
   }
 
-  const isFocus = (r: StockRow) => focus != null && r.product_id === focus.productId && r.location_id === focus.locationId
+  // A keresés csak a megjelenítést szűri; a minimum-számítás (fent) a lerakat összes sorát nézi
+  const shown = kereses
+    ? rows.filter((r) => matches(`${r.products?.nev ?? ''} ${r.products?.cikkszam ?? ''} ${r.lot ?? ''}`, kereses))
+    : rows
+
+  const isFocus =(r: StockRow) => focus != null && r.product_id === focus.productId && r.location_id === focus.locationId
   const focusRow = focus ? rows.find(isFocus) : undefined
 
   // Betöltés után egyszer odagörget a kiemelt termékhez
@@ -57,14 +65,25 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
   return (
     <section>
       <h2>Készlet</h2>
-      <Field label="Lerakat">
-        <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
-          <option value="">Összes</option>
-          {locations.map((l) => (
-            <option key={l.id} value={l.id}>{l.nev}</option>
-          ))}
-        </select>
-      </Field>
+      <div className="filters">
+        <Field label="Lerakat">
+          <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
+            <option value="">Összes</option>
+            {locations.map((l) => (
+              <option key={l.id} value={l.id}>{l.nev}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Keresés">
+          <input
+            type="search"
+            className="search-input"
+            value={kereses}
+            onChange={(e) => setKereses(e.target.value)}
+            placeholder="Név, cikkszám vagy LOT…"
+          />
+        </Field>
+      </div>
       <Loading loading={stock.loading} error={stock.error} />
       {focus && !stock.loading && !focusRow && (
         <p className="msg muted">Az értesítésben szereplő termékhez ezen a lerakaton nincs készletsor.</p>
@@ -75,7 +94,7 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
             <tr><th>Termék</th><th>Lerakat</th><th>LOT</th><th>Lejárat</th><th className="num">Mennyiség</th></tr>
           </thead>
           <tbody>
-            {rows.map((r) => (
+            {shown.map((r) => (
               <tr key={`${r.product_id}-${r.location_id}-${r.lot}-${r.lejarat}`} className={[isLow(r) && 'low', isFocus(r) && 'is-focus'].filter(Boolean).join(' ') || undefined}>
                 <td className="stack-title wrap" data-label="Termék">{r.products?.nev}</td>
                 <td data-label="Lerakat">{r.locations?.nev}</td>
@@ -84,7 +103,9 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
                 <td className="num" data-label="Mennyiség">{r.mennyiseg} {r.products?.mertekegyseg}</td>
               </tr>
             ))}
-            {!stock.loading && !rows.length && <tr><td colSpan={5} className="muted">Nincs készletsor.</td></tr>}
+            {!stock.loading && !shown.length && (
+              <tr><td colSpan={5} className="muted">{rows.length ? 'Nincs a keresésnek megfelelő készletsor.' : 'Nincs készletsor.'}</td></tr>
+            )}
           </tbody>
         </table>
       </div>

@@ -6,6 +6,8 @@ import { useQuery } from '../lib/useQuery'
 import type { Movement, Product, StockRow, UsagePlace } from '../lib/types'
 import { Field, Loading } from '../components/ui'
 import MovementChart from '../components/MovementChart'
+import { SearchSelect } from '../components/SearchSelect'
+import { productOptions } from '../lib/search'
 
 const monthAgo = () => new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
 const today = () => new Date().toISOString().slice(0, 10)
@@ -78,10 +80,7 @@ export default function Riportok() {
       <h3>Készletmozgás diagram</h3>
       <div className="filters">
         <Field label="Termék">
-          <select value={chartProductId} onChange={(e) => setChartProductId(e.target.value)}>
-            <option value="">— válassz —</option>
-            {products.data?.map((p) => <option key={p.id} value={p.id}>{p.nev}</option>)}
-          </select>
+          <SearchSelect options={productOptions(products.data)} value={chartProductId} onChange={setChartProductId} placeholder="Keresés…" />
         </Field>
         <Field label="Lerakat">
           <select value={chartLocationId} onChange={(e) => setChartLocationId(e.target.value)}>

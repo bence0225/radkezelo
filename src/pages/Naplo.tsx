@@ -5,6 +5,8 @@ import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
 import type { Movement, NewMovement, Product, Profile, UsagePlace } from '../lib/types'
 import { Field, Loading, Notice } from '../components/ui'
+import { SearchSelect } from '../components/SearchSelect'
+import { productOptions } from '../lib/search'
 
 export default function Naplo() {
   const { locations, session } = useAuth()
@@ -16,7 +18,7 @@ export default function Naplo() {
   const [to, setTo] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
 
-  const products = useQuery(() => supabase.from(T.products).select('id, nev').order('nev').returns<Pick<Product, 'id' | 'nev'>[]>(), [])
+  const products = useQuery(() => supabase.from(T.products).select('id, nev, cikkszam').order('nev').returns<Pick<Product, 'id' | 'nev' | 'cikkszam'>[]>(), [])
   const users = useQuery(() => supabase.from(T.users).select('id, nev').returns<Pick<Profile, 'id' | 'nev'>[]>(), [])
   const usagePlaces = useQuery(() => supabase.from(T.usagePlaces).select('id, nev').order('nev').returns<Pick<UsagePlace, 'id' | 'nev'>[]>(), [])
 
@@ -67,10 +69,7 @@ export default function Naplo() {
       <h2>Napló</h2>
       <div className="filters">
         <Field label="Termék">
-          <select value={productId} onChange={(e) => setProductId(e.target.value)}>
-            <option value="">Összes</option>
-            {products.data?.map((p) => <option key={p.id} value={p.id}>{p.nev}</option>)}
-          </select>
+          <SearchSelect options={productOptions(products.data)} value={productId} onChange={setProductId} emptyLabel="Összes" />
         </Field>
         <Field label="Lerakat">
           <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
