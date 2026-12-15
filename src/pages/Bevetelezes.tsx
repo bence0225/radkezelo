@@ -7,17 +7,20 @@ import type { NewMovement, Product } from '../lib/types'
 import { Field, Loading, Notice } from '../components/ui'
 import { SearchSelect } from '../components/SearchSelect'
 import { productOptions } from '../lib/search'
+import { QuantityField } from '../components/QuantityField'
+import { defaultUnit, fmtNum, packagingFields, round3, unitsOf } from '../lib/packaging'
 
 export default function Bevetelezes() {
   const { locations, session } = useAuth()
   const products = useQuery(
-    () => supabase.from(T.products).select('*, kategoriak(*)').eq('aktiv', true).order('nev').returns<Product[]>(),
+    () => supabase.from(T.products).select('*, kategoriak(*), termek_csomagolasok(*)').eq('aktiv', true).order('nev').returns<Product[]>(),
     [],
   )
 
   const [locationId, setLocationId] = useState('')
   const [productId, setProductId] = useState('')
   const [qty, setQty] = useState('')
+  const [unitName, setUnitName] = useState('')
   const [lot, setLot] = useState('')
   const [lejarat, setLejarat] = useState('')
   const [egysegar, setEgysegar] = useState('')
@@ -29,10 +32,21 @@ export default function Bevetelezes() {
   // A LOT/lejárat kötelezettség a termék kategóriáján dől el (spec 4.1)
   const lotRequired = product?.kategoriak?.lot_kotelezo ?? false
   const lejaratRequired = product?.kategoriak?.lejarat_kotelezo ?? false
+  // Egység: alapegység vagy csomagolás; termékváltáskor a "szokásos beérkezés" az alapértelmezett
+  const units = product ? unitsOf(product.mertekegyseg, product.termek_csomagolasok) : []
+  const unit = units.find((u) => u.nev === unitName) ?? units[0]
+
+  function selectProduct(id: string) {
+    setProductId(id)
+    const p = products.data?.find((x) => String(x.id) === id)
+    setUnitName(p ? defaultUnit(p.mertekegyseg, p.termek_csomagolasok) : '')
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!session) return
+    if (!session || !unit) return
+    const count = Math.abs(Number(qty))
+    const amount = round3(count * unit.tartalom) // a készlet alapegységben számol
     setBusy(true)
     setStatus(null)
     const row: NewMovement = {
@@ -41,19 +55,20 @@ export default function Bevetelezes() {
       location_id: Number(locationId),
       lot: lot.trim() || null,
       lejarat: lejarat || null,
-      mennyiseg: Math.abs(Number(qty)), // bevét: +
+      mennyiseg: amount, // bevét: +
       felhasznalo_id: session.user.id,
       idopont: new Date().toISOString(),
       egysegar: egysegar ? Number(egysegar) : null,
       megjegyzes: megjegyzes.trim() || null,
       javitott_mozgas_id: null,
       felhasznalasi_hely_id: null,
+      ...packagingFields(unit, count),
     }
     // A stock tábla frissítését az adatbázis-trigger végzi (spec 5. fejezet)
     const { error } = await supabase.from(T.movements).insert(row)
     if (error) setStatus({ kind: 'error', text: error.message })
     else {
-      setStatus({ kind: 'ok', text: 'Bevételezve.' })
+      setStatus({ kind: 'ok', text: unit.csomagolas ? `Bevételezve: ${fmtNum(count)} ${unit.nev} = ${fmtNum(amount)} ${units[0].nev}.` : 'Bevételezve.' })
       setQty('')
       setLot('')
       setLejarat('')
@@ -80,21 +95,19 @@ export default function Bevetelezes() {
           <SearchSelect
             options={productOptions(products.data)}
             value={productId}
-            onChange={setProductId}
+            onChange={selectProduct}
             placeholder="Keresés név vagy cikkszám szerint…"
             required
           />
         </Field>
-        <Field label={`Mennyiség${product ? ` (${product.mertekegyseg})` : ''}`}>
-          <input type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} required />
-        </Field>
+        <QuantityField base={product?.mertekegyseg} units={units} qty={qty} onQty={setQty} unit={unit} onUnit={setUnitName} />
         <Field label={`LOT${lotRequired ? ' *' : ''}`}>
           <input value={lot} onChange={(e) => setLot(e.target.value)} required={lotRequired} />
         </Field>
         <Field label={`Lejárat${lejaratRequired ? ' *' : ''}`}>
           <input type="date" value={lejarat} onChange={(e) => setLejarat(e.target.value)} required={lejaratRequired} />
         </Field>
-        <Field label="Egységár (opcionális)">
+        <Field label={`Egységár (opcionális${product ? `, Ft / ${product.mertekegyseg}` : ''})`}>
           <input type="number" min="0" step="any" value={egysegar} onChange={(e) => setEgysegar(e.target.value)} />
         </Field>
         <Field label="Megjegyzés">

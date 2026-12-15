@@ -6,6 +6,8 @@ import { useQuery } from '../lib/useQuery'
 import type { StockRow } from '../lib/types'
 import { Field, Loading } from '../components/ui'
 import { matches } from '../lib/search'
+import { fmtNum } from '../lib/packaging'
+import { PackBreakdown } from '../components/QuantityField'
 
 /** Értesítésből érkezve: erre a termékre/lerakatra ugrik a lista. A key kattintásonként új. */
 export interface StockFocus { productId: number; locationId: number; key: number }
@@ -26,7 +28,7 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
   }
 
   const stock = useQuery(() => {
-    let q = supabase.from(T.stock).select('*, products(nev, mertekegyseg, min_mennyiseg, cikkszam), locations(nev)')
+    let q = supabase.from(T.stock).select('*, products(nev, mertekegyseg, min_mennyiseg, cikkszam, termek_csomagolasok(nev, mennyiseg)), locations(nev)')
     if (locationId) q = q.eq('location_id', Number(locationId))
     return q.order('product_id').returns<StockRow[]>()
   }, [locationId])
@@ -100,7 +102,13 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
                 <td data-label="Lerakat">{r.locations?.nev}</td>
                 <td data-label="LOT">{r.lot ?? '—'}</td>
                 <td data-label="Lejárat">{r.lejarat ?? '—'}</td>
-                <td className="num" data-label="Mennyiség">{r.mennyiseg} {r.products?.mertekegyseg}</td>
+                <td className="num" data-label="Mennyiség">
+                  {/* egyetlen elem, hogy mobilon a kártyanézetben egy cellában maradjon */}
+                  <span>
+                    {fmtNum(r.mennyiseg)} {r.products?.mertekegyseg}
+                    <PackBreakdown qty={r.mennyiseg} base={r.products?.mertekegyseg} packs={r.products?.termek_csomagolasok} />
+                  </span>
+                </td>
               </tr>
             ))}
             {!stock.loading && !shown.length && (
@@ -112,3 +120,4 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
     </section>
   )
 }
+

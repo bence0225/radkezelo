@@ -8,6 +8,8 @@ import { Field, Loading } from '../components/ui'
 import MovementChart from '../components/MovementChart'
 import { SearchSelect } from '../components/SearchSelect'
 import { productOptions } from '../lib/search'
+import { fmtNum } from '../lib/packaging'
+import { PackBreakdown } from '../components/QuantityField'
 
 const monthAgo = () => new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
 const today = () => new Date().toISOString().slice(0, 10)
@@ -65,7 +67,7 @@ export default function Riportok() {
       sheetLoc
         ? supabase
             .from(T.stock)
-            .select('*, products(nev, mertekegyseg, cikkszam)')
+            .select('*, products(nev, mertekegyseg, cikkszam, termek_csomagolasok(nev, mennyiseg))')
             .eq('location_id', Number(sheetLoc))
             .order('product_id')
             .returns<StockRow[]>()
@@ -173,7 +175,10 @@ export default function Riportok() {
                   <tr key={`${r.product_id}-${r.lot}-${r.lejarat}`}>
                     <td className="num leltariv__nr">{i + 1}</td>
                     <td className="wrap">{r.products?.nev}</td><td>{r.products?.cikkszam ?? ''}</td><td>{r.lot ?? '—'}</td><td>{r.lejarat ?? '—'}</td>
-                    <td className="num">{r.mennyiseg} {r.products?.mertekegyseg}</td><td className="count"></td><td className="count print-only"></td>
+                    <td className="num">
+                      {fmtNum(r.mennyiseg)} {r.products?.mertekegyseg}
+                      <PackBreakdown qty={r.mennyiseg} base={r.products?.mertekegyseg} packs={r.products?.termek_csomagolasok} />
+                    </td><td className="count"></td><td className="count print-only"></td>
                   </tr>
                 ))}
               </tbody>

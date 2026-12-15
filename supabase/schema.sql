@@ -59,6 +59,21 @@ create table public.products (
   aktiv         boolean not null default true
 );
 
+-- Csomagolási szintek (karton, raklap …): a "mennyiseg" mindig a termék alapegységében értendő
+-- (raklap = 4 800 db). A készlet alapegységben számol, a csomagolás csak átváltás.
+create table public.termek_csomagolasok (
+  id              bigint generated always as identity primary key,
+  product_id      bigint not null references public.products (id) on delete cascade,
+  nev             text not null,
+  mennyiseg       numeric(12, 3) not null check (mennyiseg > 0),
+  alapertelmezett boolean not null default false,   -- "szokásos beérkezés" (a Bevételezés ezt ajánlja)
+  unique (product_id, nev)
+);
+
+-- Termékenként legfeljebb egy alapértelmezett csomagolás
+create unique index termek_csomagolasok_egy_alapertelmezett
+  on public.termek_csomagolasok (product_id) where alapertelmezett;
+
 create table public.stock (
   id          bigint generated always as identity primary key,
   product_id  bigint not null references public.products (id),
@@ -83,7 +98,17 @@ create table public.stock_movements (
   egysegar           numeric(12, 2),
   megjegyzes         text,
   javitott_mozgas_id bigint references public.stock_movements (id),
-  felhasznalasi_hely_id bigint references public.felhasznalasi_helyek (id)  -- KIVET-nél: hová ment
+  felhasznalasi_hely_id bigint references public.felhasznalasi_helyek (id),  -- KIVET-nél: hová ment
+  -- Miben rögzítették ("2 raklap") és az akkori átváltás — szöveges pillanatkép, hogy a csomagolás
+  -- későbbi módosítása a naplót ne írja át. Alapegységben rögzített mozgásnál mindhárom üres.
+  csomagolas_nev      text,
+  csomagolas_db       numeric(12, 3),
+  csomagolas_tartalom numeric(12, 3),
+  constraint stock_movements_csomagolas_check check (
+    (csomagolas_nev is null and csomagolas_db is null and csomagolas_tartalom is null)
+    or (csomagolas_nev is not null and csomagolas_db > 0 and csomagolas_tartalom > 0
+        and abs(mennyiseg) = round(csomagolas_db * csomagolas_tartalom, 3))
+  )
 );
 
 create index on public.stock_movements (product_id);
@@ -103,6 +128,7 @@ alter table public.user_locations  enable row level security;
 alter table public.kategoriak      enable row level security;
 alter table public.felhasznalasi_helyek enable row level security;
 alter table public.products        enable row level security;
+alter table public.termek_csomagolasok enable row level security;
 alter table public.stock           enable row level security;
 alter table public.stock_movements enable row level security;
 
@@ -242,6 +268,9 @@ create policy felhasznalasi_helyek_admin on public.felhasznalasi_helyek for all 
 
 create policy products_read  on public.products for select to authenticated using (true);
 create policy products_admin on public.products for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+
+create policy termek_csomagolasok_read  on public.termek_csomagolasok for select to authenticated using (true);
+create policy termek_csomagolasok_admin on public.termek_csomagolasok for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- stock: csak olvasható (a triggerek írják)
 create policy stock_read on public.stock for select to authenticated using (public.has_location(location_id));

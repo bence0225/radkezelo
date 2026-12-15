@@ -5,6 +5,7 @@ export const T = {
   userLocations: 'user_locations',
   categories: 'kategoriak',
   products: 'products',
+  packagings: 'termek_csomagolasok',
   usagePlaces: 'felhasznalasi_helyek',
   stock: 'stock',
   movements: 'stock_movements',

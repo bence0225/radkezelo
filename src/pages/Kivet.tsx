@@ -7,11 +7,13 @@ import type { NewMovement, Product, StockRow, UsagePlace } from '../lib/types'
 import { Field, Loading, Notice } from '../components/ui'
 import { SearchSelect } from '../components/SearchSelect'
 import { productOptions } from '../lib/search'
+import { QuantityField } from '../components/QuantityField'
+import { breakdown, fmtNum, packagingFields, round3, unitsOf } from '../lib/packaging'
 
 export default function Kivet() {
   const { locations, session } = useAuth()
   const products = useQuery(
-    () => supabase.from(T.products).select('*').eq('aktiv', true).order('nev').returns<Product[]>(),
+    () => supabase.from(T.products).select('*, termek_csomagolasok(*)').eq('aktiv', true).order('nev').returns<Product[]>(),
     [],
   )
   const usagePlaces = useQuery(
@@ -24,6 +26,7 @@ export default function Kivet() {
   const [stockKey, setStockKey] = useState('')
   const [usagePlaceId, setUsagePlaceId] = useState('')
   const [qty, setQty] = useState('')
+  const [unitName, setUnitName] = useState('')
   const [megjegyzes, setMegjegyzes] = useState('')
   const [status, setStatus] = useState<{ kind: 'ok' | 'warn' | 'error'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -49,12 +52,19 @@ export default function Kivet() {
   const selected = key !== '' ? rows[Number(key)] : undefined
   const product = products.data?.find((p) => String(p.id) === productId)
   const noStock = !!locationId && !!productId && !stock.loading && !rows.length
-  const tooMuch = !!selected && Number(qty) > selected.mennyiseg
+  // Kivenni is lehet csomagolásban; alapból az alapegység (db) van kiválasztva
+  const units = product ? unitsOf(product.mertekegyseg, product.termek_csomagolasok) : []
+  const unit = units.find((u) => u.nev === unitName) ?? units[0]
+  const amount = unit && qty ? round3(Math.abs(Number(qty)) * unit.tartalom) : 0 // alapegységben
+  const tooMuch = !!selected && amount > selected.mennyiseg
+  const base = product?.mertekegyseg ?? ''
+  // Ennyi van a tételből, csomagolásban is: "5 230 db (1 raklap + 4 karton + 30 db)"
+  const tetelBontas = selected ? breakdown(selected.mennyiseg, base, product?.termek_csomagolasok) : null
+  const available = selected ? `${fmtNum(selected.mennyiseg)} ${base}${tetelBontas ? ` (${tetelBontas})` : ''}` : ''
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!session) return
-    const amount = Math.abs(Number(qty))
+    if (!session || !unit) return
     // Negatív készlet nem megengedett: csak meglévő tételből, legfeljebb a készletnyit
     // (az adatbázis-trigger is ellenőrzi, lásd migration_no_negative_stock.sql)
     if (!selected) {
@@ -62,7 +72,7 @@ export default function Kivet() {
       return
     }
     if (amount > selected.mennyiseg) {
-      setStatus({ kind: 'error', text: `Ebből a tételből csak ${selected.mennyiseg} ${product?.mertekegyseg ?? ''} van készleten.` })
+      setStatus({ kind: 'error', text: `Ebből a tételből csak ${available} van készleten.` })
       return
     }
     setBusy(true)
@@ -80,6 +90,7 @@ export default function Kivet() {
       megjegyzes: megjegyzes.trim() || null,
       javitott_mozgas_id: null,
       felhasznalasi_hely_id: usagePlaceId ? Number(usagePlaceId) : null,
+      ...packagingFields(unit, Math.abs(Number(qty))),
     }
     const { error } = await supabase.from(T.movements).insert(row)
     if (error) setStatus({ kind: 'error', text: error.message })
@@ -110,7 +121,7 @@ export default function Kivet() {
           <SearchSelect
             options={productOptions(products.data)}
             value={productId}
-            onChange={(v) => { setProductId(v); setStockKey('') }}
+            onChange={(v) => { setProductId(v); setStockKey(''); setUnitName('') }}
             placeholder="Keresés név vagy cikkszám szerint…"
             required
           />
@@ -121,19 +132,14 @@ export default function Kivet() {
             {rows.map((r, i) => (
               <option key={`${r.lot}-${r.lejarat}`} value={i}>
                 {i === 0 && rows.length > 1 ? '★ FIFO javasolt · ' : ''}
-                LOT: {r.lot ?? '—'} · lejárat: {r.lejarat ?? '—'} · készlet: {r.mennyiseg}
+                LOT: {r.lot ?? '—'} · lejárat: {r.lejarat ?? '—'} · készlet: {fmtNum(r.mennyiseg)} {base}
               </option>
             ))}
           </select>
         </Field>
-        <Field label={`Mennyiség${product ? ` (${product.mertekegyseg})` : ''}`}>
-          <input
-            type="number" min="0" step="any" max={selected?.mennyiseg}
-            value={qty} onChange={(e) => setQty(e.target.value)} required
-          />
-        </Field>
+        <QuantityField base={product?.mertekegyseg} units={units} qty={qty} onQty={setQty} unit={unit} onUnit={setUnitName} />
         {noStock && <Notice kind="warn">Ebből a termékből ezen a lerakaton nincs készlet, így nem vehető ki.</Notice>}
-        {tooMuch && <Notice kind="error">Ebből a tételből csak {selected?.mennyiseg} {product?.mertekegyseg} van készleten.</Notice>}
+        {tooMuch && <Notice kind="error">Ebből a tételből csak {available} van készleten.</Notice>}
         <Field label="Felhasználási hely">
           <select value={usagePlaceId} onChange={(e) => setUsagePlaceId(e.target.value)} required>
             <option value="">— válassz —</option>

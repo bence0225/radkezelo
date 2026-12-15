@@ -7,6 +7,7 @@ import type { Movement, NewMovement, Product, Profile, UsagePlace } from '../lib
 import { Field, Loading, Notice } from '../components/ui'
 import { SearchSelect } from '../components/SearchSelect'
 import { productOptions } from '../lib/search'
+import { fmtNum } from '../lib/packaging'
 
 export default function Naplo() {
   const { locations, session } = useAuth()
@@ -58,6 +59,10 @@ export default function Naplo() {
       megjegyzes: `Javítás (#${m.id})`,
       javitott_mozgas_id: m.id,
       felhasznalasi_hely_id: m.felhasznalasi_hely_id,
+      // ugyanabban a csomagolásban, ellentétes előjellel
+      csomagolas_nev: m.csomagolas_nev,
+      csomagolas_db: m.csomagolas_db,
+      csomagolas_tartalom: m.csomagolas_tartalom,
     }
     const { error } = await supabase.from(T.movements).insert(row)
     setMsg(error ? error.message : null)
@@ -112,7 +117,12 @@ export default function Naplo() {
                 <td>{m.locations?.nev}</td>
                 <td>{m.lot ?? '—'}</td>
                 <td>{m.lejarat ?? '—'}</td>
-                <td className="num">{m.mennyiseg > 0 ? '+' : ''}{m.mennyiseg} {m.products?.mertekegyseg}</td>
+                <td className="num">
+                  {m.mennyiseg > 0 ? '+' : ''}{fmtNum(m.mennyiseg)} {m.products?.mertekegyseg}
+                  {m.csomagolas_nev && m.csomagolas_db != null && (
+                    <span className="qty-breakdown">{fmtNum(m.csomagolas_db)} {m.csomagolas_nev} × {fmtNum(m.csomagolas_tartalom ?? 0)}</span>
+                  )}
+                </td>
                 <td>{m.felhasznalasi_helyek?.nev ?? '—'}</td>
                 <td>{userName(m.felhasznalo_id)}</td>
                 <td>{m.megjegyzes}</td>

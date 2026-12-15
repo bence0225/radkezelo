@@ -32,6 +32,15 @@ export interface UsagePlace {
   aktiv: boolean
 }
 
+/** Csomagolási szint (karton, raklap …). A mennyiség a termék alapegységében értendő. */
+export interface Packaging {
+  id: number
+  product_id: number
+  nev: string
+  mennyiseg: number
+  alapertelmezett: boolean
+}
+
 export interface Product {
   id: number
   nev: string
@@ -41,6 +50,7 @@ export interface Product {
   min_mennyiseg: number | null
   aktiv: boolean
   kategoriak?: Category | null
+  termek_csomagolasok?: Packaging[] | null
 }
 
 export interface StockRow {
@@ -50,7 +60,9 @@ export interface StockRow {
   lot: string | null
   lejarat: string | null
   mennyiseg: number
-  products?: Pick<Product, 'nev' | 'mertekegyseg' | 'min_mennyiseg' | 'cikkszam'> | null
+  products?: (Pick<Product, 'nev' | 'mertekegyseg' | 'min_mennyiseg' | 'cikkszam'> & {
+    termek_csomagolasok?: Pick<Packaging, 'nev' | 'mennyiseg'>[] | null
+  }) | null
   locations?: Pick<Location, 'nev'> | null
 }
 
@@ -68,6 +80,10 @@ export interface Movement {
   megjegyzes: string | null
   javitott_mozgas_id: number | null
   felhasznalasi_hely_id: number | null
+  /** Miben rögzítették (pl. "raklap"), hány darabot, és az akkori átváltás. Alapegységnél null. */
+  csomagolas_nev: string | null
+  csomagolas_db: number | null
+  csomagolas_tartalom: number | null
   products?: Pick<Product, 'nev' | 'mertekegyseg'> | null
   locations?: Pick<Location, 'nev'> | null
   felhasznalasi_helyek?: Pick<UsagePlace, 'nev'> | null

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider'
 import type { Category, Location, Product, Profile, UsagePlace } from '../lib/types'
 import { Field, Loading, Modal, Notice, Toggle } from '../components/ui'
 import { matches } from '../lib/search'
+import { fmtNum, round3 } from '../lib/packaging'
 
 // Admin-only CRUD a törzsadatokhoz (spec 4.5). A hozzáférés két szinten védett:
 // (1) az App.tsx navigációja eleve csak Adminnak mutatja ezt a képernyőt,
@@ -335,8 +336,25 @@ function CategoriesAdmin() {
 // Termékek
 // ---------------------------------------------------------------------------
 
+// Egy csomagolási szint szerkesztés közben. A tartalom megadható egy kisebb szinthez képest is
+// ("raklap = 48 karton"); mentéskor alapegységre számoljuk át (raklap = 4 800 db).
+interface PackRow {
+  key: number          // helyi azonosító a sorhoz (a hivatkozásokhoz)
+  id?: number          // már mentett szintnél az adatbázis-azonosító
+  nev: string
+  tartalom: string
+  ref: number          // 0 = alapegység, különben egy korábbi sor key-e
+}
+
+// Sorról sorra: tartalom × a hivatkozott szint alapegységben mért tartalma
+function packBases(rows: PackRow[]): Map<number, number> {
+  const m = new Map<number, number>([[0, 1]])
+  for (const r of rows) m.set(r.key, round3(Number(r.tartalom) * (m.get(r.ref) ?? NaN)))
+  return m
+}
+
 function ProductsAdmin() {
-  const list = useQuery(() => supabase.from(T.products).select('*, kategoriak(*)').order('nev').returns<Product[]>(), [])
+  const list = useQuery(() => supabase.from(T.products).select('*, kategoriak(*), termek_csomagolasok(*)').order('nev').returns<Product[]>(), [])
   const categories = useQuery(() => supabase.from(T.categories).select('*').eq('aktiv', true).order('nev').returns<Category[]>(), [])
 
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -346,6 +364,10 @@ function ProductsAdmin() {
   const [kategoriaId, setKategoriaId] = useState('')
   const [minMennyiseg, setMinMennyiseg] = useState('')
   const [aktiv, setAktiv] = useState(true)
+  const [packs, setPacks] = useState<PackRow[]>([])
+  const [packsOrig, setPacksOrig] = useState<number[]>([]) // a szerkesztés előtt mentett szintek id-i
+  const [defaultKey, setDefaultKey] = useState(0)        // "szokásos beérkezés": 0 = alapegység
+  const nextKey = useRef(1)
   const [kereses, setKereses] = useState('')
   const shown = (list.data ?? []).filter(
     (p) => !kereses || matches(`${p.nev} ${p.cikkszam ?? ''} ${p.kategoriak?.nev ?? ''}`, kereses),
@@ -355,20 +377,85 @@ function ProductsAdmin() {
   const [status, setStatus] = useState<Status | null>(null)
   const [busy, setBusy] = useState(false)
 
+  const base = mertekegyseg.trim() || 'alapegység'
+  const bases = packBases(packs)
+
   function startNew() {
     setEditingId(null); setNev(''); setCikkszam(''); setMertekegyseg(''); setKategoriaId(''); setMinMennyiseg(''); setAktiv(true)
+    setPacks([]); setPacksOrig([]); setDefaultKey(0)
     setFormError(null); setStatus(null); setOpen(true)
   }
   function startEdit(p: Product) {
     setEditingId(p.id); setNev(p.nev); setCikkszam(p.cikkszam ?? ''); setMertekegyseg(p.mertekegyseg)
     setKategoriaId(String(p.kategoria_id)); setMinMennyiseg(p.min_mennyiseg != null ? String(p.min_mennyiseg) : ''); setAktiv(p.aktiv)
+    const saved = [...(p.termek_csomagolasok ?? [])].sort((a, b) => a.mennyiseg - b.mennyiseg)
+    const rows = saved.map((c) => ({ key: nextKey.current++, id: c.id, nev: c.nev, tartalom: String(c.mennyiseg), ref: 0 }))
+    setPacks(rows); setPacksOrig(saved.map((c) => c.id))
+    setDefaultKey(rows[saved.findIndex((c) => c.alapertelmezett)]?.key ?? 0)
     setFormError(null); setStatus(null); setOpen(true)
+  }
+
+  function addPack() {
+    setPacks((prev) => [...prev, { key: nextKey.current++, nev: '', tartalom: '', ref: prev.length ? prev[prev.length - 1].key : 0 }])
+  }
+  function updatePack(key: number, patch: Partial<PackRow>) {
+    setPacks((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)))
+  }
+  function removePack(key: number) {
+    // A rá hivatkozó szintek ne vesszenek el: átszámoljuk őket alapegységre
+    setPacks((prev) => prev.filter((r) => r.key !== key).map((r) =>
+      r.ref === key ? { ...r, ref: 0, tartalom: String(bases.get(r.key) ?? '') } : r))
+    if (defaultKey === key) setDefaultKey(0)
+  }
+
+  function packsError(): string | null {
+    const names = new Set<string>()
+    for (const r of packs) {
+      const n = r.nev.trim().toLowerCase()
+      if (n === mertekegyseg.trim().toLowerCase()) return `A csomagolás neve nem lehet ugyanaz, mint a mértékegység („${r.nev.trim()}”).`
+      if (names.has(n)) return `Két csomagolási szintnek ugyanaz a neve: „${r.nev.trim()}”.`
+      names.add(n)
+      const b = bases.get(r.key)
+      if (!b || !Number.isFinite(b) || b <= 0) return `A(z) „${r.nev.trim()}” tartalma nem érvényes.`
+    }
+    return null
+  }
+
+  // A csomagolási szintek mentése a már mentett termékhez
+  async function savePacks(pid: number): Promise<string | null> {
+    const keep = new Set(packs.flatMap((r) => (r.id ? [r.id] : [])))
+    const removed = packsOrig.filter((id) => !keep.has(id))
+    if (removed.length) {
+      const { error } = await supabase.from(T.packagings).delete().in('id', removed)
+      if (error) return error.message
+    }
+    // Előbb mindet levesszük alapértelmezettről (termékenként csak egy lehet), a végén beállítjuk
+    const { error: resetError } = await supabase.from(T.packagings).update({ alapertelmezett: false }).eq('product_id', pid)
+    if (resetError) return resetError.message
+    for (const r of packs.filter((x) => x.id)) {
+      const { error } = await supabase.from(T.packagings).update({ nev: r.nev.trim(), mennyiseg: bases.get(r.key) }).eq('id', r.id!)
+      if (error) return error.message
+    }
+    const fresh = packs.filter((x) => !x.id).map((r) => ({ product_id: pid, nev: r.nev.trim(), mennyiseg: bases.get(r.key) }))
+    if (fresh.length) {
+      const { error } = await supabase.from(T.packagings).insert(fresh)
+      if (error) return error.message
+    }
+    const def = packs.find((r) => r.key === defaultKey)
+    if (def) {
+      const { error } = await supabase.from(T.packagings).update({ alapertelmezett: true }).eq('product_id', pid).eq('nev', def.nev.trim())
+      if (error) return error.message
+    }
+    return null
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    const packErr = packsError()
+    if (packErr) { setFormError(packErr); return }
     setBusy(true)
     setStatus(null)
+    setFormError(null)
     const row = {
       nev: nev.trim(),
       cikkszam: cikkszam.trim() || null,
@@ -377,11 +464,28 @@ function ProductsAdmin() {
       min_mennyiseg: minMennyiseg ? Number(minMennyiseg) : null,
       aktiv,
     }
-    const { error } = editingId
-      ? await supabase.from(T.products).update(row).eq('id', editingId)
-      : await supabase.from(T.products).insert(row)
-    if (error) setFormError(error.message)
-    else { setOpen(false); setStatus({ kind: 'ok', text: 'Mentve.' }); list.reload() }
+    let pid = editingId
+    if (pid) {
+      const { error } = await supabase.from(T.products).update(row).eq('id', pid)
+      if (error) { setFormError(error.message); setBusy(false); return }
+    } else {
+      const { data, error } = await supabase.from(T.products).insert(row).select('id').single()
+      if (error || !data) { setFormError(error?.message ?? 'A mentés nem sikerült.'); setBusy(false); return }
+      pid = data.id as number
+      setEditingId(pid) // ha a csomagolás mentése elakad, az újrapróbálás már ezt a terméket módosítja
+    }
+    const packSaveError = await savePacks(pid)
+    list.reload()
+    if (packSaveError) {
+      // Az ablakot a ténylegesen elmentett állapotból töltjük újra, hogy egy újrapróbálás
+      // ne vegye fel kétszer a már elmentett szinteket
+      const { data: saved } = await supabase.from(T.products).select('*, kategoriak(*), termek_csomagolasok(*)').eq('id', pid).single()
+      if (saved) startEdit(saved as Product)
+      setFormError(`A termék mentve, de a csomagolások mentése nem sikerült: ${packSaveError}`)
+    } else {
+      setOpen(false)
+      setStatus({ kind: 'ok', text: 'Mentve.' })
+    }
     setBusy(false)
   }
 
@@ -413,13 +517,48 @@ function ProductsAdmin() {
           <Field label="Mértékegység (pl. db, ml)">
             <input value={mertekegyseg} onChange={(e) => setMertekegyseg(e.target.value)} required />
           </Field>
+
+          <fieldset className="packs">
+            <legend>Csomagolás (opcionális)</legend>
+            {!packs.length && (
+              <p className="packs__empty muted">Csak {base}ban kezelve. Ha kartonban, raklapon is érkezik, add hozzá a szinteket.</p>
+            )}
+            {packs.map((r, i) => (
+              <div className="packs__row" key={r.key}>
+                <input aria-label="Csomagolás neve" placeholder="pl. karton" value={r.nev} required
+                  onChange={(e) => updatePack(r.key, { nev: e.target.value })} />
+                <span className="packs__eq">=</span>
+                <input aria-label="Tartalom" type="number" min="0" step="any" placeholder="db" value={r.tartalom} required
+                  onChange={(e) => updatePack(r.key, { tartalom: e.target.value })} />
+                <select aria-label="Mértékegység" value={r.ref} onChange={(e) => updatePack(r.key, { ref: Number(e.target.value) })}>
+                  <option value={0}>{base}</option>
+                  {packs.slice(0, i).map((o) => <option key={o.key} value={o.key}>{o.nev.trim() || '(névtelen)'}</option>)}
+                </select>
+                <button type="button" className="link danger packs__remove" aria-label="Szint törlése" title="Szint törlése"
+                  onClick={() => removePack(r.key)}>×</button>
+                {r.ref !== 0 && Number.isFinite(bases.get(r.key)) && !!bases.get(r.key) && (
+                  <small className="packs__hint">= {fmtNum(bases.get(r.key)!)} {base}</small>
+                )}
+              </div>
+            ))}
+            <button type="button" className="link" onClick={addPack}>+ Csomagolási szint hozzáadása</button>
+          </fieldset>
+          {!!packs.length && (
+            <Field label="Szokásos beérkezés (a Bevételezés ezt ajánlja)">
+              <select value={defaultKey} onChange={(e) => setDefaultKey(Number(e.target.value))}>
+                <option value={0}>{base}</option>
+                {packs.map((r) => <option key={r.key} value={r.key}>{r.nev.trim() || '(névtelen)'}</option>)}
+              </select>
+            </Field>
+          )}
+
           <Field label="Kategória">
             <select value={kategoriaId} onChange={(e) => setKategoriaId(e.target.value)} required>
               <option value="">— válassz —</option>
               {categories.data?.map((c) => <option key={c.id} value={c.id}>{c.nev}</option>)}
             </select>
           </Field>
-          <Field label="Minimum mennyiség (opcionális)">
+          <Field label={`Minimum mennyiség (opcionális, ${base})`}>
             <input type="number" min="0" step="any" value={minMennyiseg} onChange={(e) => setMinMennyiseg(e.target.value)} />
           </Field>
           <Toggle label="Aktív" checked={aktiv} onChange={setAktiv} />
@@ -447,13 +586,22 @@ function ProductsAdmin() {
       <Loading loading={list.loading} error={list.error} />
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Név</th><th>Cikkszám</th><th>Egység</th><th>Kategória</th><th className="num">Minimum</th><th>Aktív</th><th></th></tr></thead>
+          <thead><tr><th>Név</th><th>Cikkszám</th><th>Egység</th><th>Csomagolás</th><th>Kategória</th><th className="num">Minimum</th><th>Aktív</th><th></th></tr></thead>
           <tbody>
             {shown.map((p) => (
               <tr key={p.id}>
                 <td className="wrap">{p.nev}</td>
                 <td>{p.cikkszam ?? '—'}</td>
                 <td>{p.mertekegyseg}</td>
+                <td className="packs-cell">
+                  {p.termek_csomagolasok?.length
+                    ? [...p.termek_csomagolasok].sort((a, b) => a.mennyiseg - b.mennyiseg).map((c) => (
+                        <div key={c.id} title={c.alapertelmezett ? 'Szokásos beérkezés' : undefined}>
+                          {c.nev} = {fmtNum(c.mennyiseg)} {p.mertekegyseg}{c.alapertelmezett ? ' ★' : ''}
+                        </div>
+                      ))
+                    : '—'}
+                </td>
                 <td>{p.kategoriak?.nev ?? '—'}</td>
                 <td className="num">{p.min_mennyiseg ?? '—'}</td>
                 <td>{p.aktiv ? 'igen' : 'nem'}</td>
@@ -465,7 +613,7 @@ function ProductsAdmin() {
                 </td>
               </tr>
             ))}
-            {!list.loading && kereses && !shown.length && <tr><td colSpan={7} className="muted">Nincs a keresésnek megfelelő termék.</td></tr>}
+            {!list.loading && kereses && !shown.length && <tr><td colSpan={8} className="muted">Nincs a keresésnek megfelelő termék.</td></tr>}
           </tbody>
         </table>
       </div>
