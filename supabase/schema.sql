@@ -161,14 +161,29 @@ end $$;
 create trigger movement_requirements before insert on public.stock_movements
   for each row execute function public.check_movement_requirements();
 
--- SECURITY DEFINER: a felhasználók nem írhatnak közvetlenül a stock táblába, csak ez a trigger
+-- SECURITY DEFINER: a felhasználók nem írhatnak közvetlenül a stock táblába, csak ez a trigger.
+-- Negatív készlet nem megengedett: a csökkentő mozgást (kivét, javítás) elutasítja, ha utána
+-- a tétel készlete negatív lenne. Egy (régi) negatív tétel feltöltése továbbra is lehetséges.
 create function public.apply_movement_to_stock() returns trigger
 language plpgsql security definer set search_path = public as $$
+declare
+  uj      numeric;
+  termek  text;
+  egyseg  text;
 begin
   insert into public.stock (product_id, location_id, lot, lejarat, mennyiseg)
   values (new.product_id, new.location_id, new.lot, new.lejarat, new.mennyiseg)
   on conflict (product_id, location_id, lot, lejarat)
-  do update set mennyiseg = public.stock.mennyiseg + excluded.mennyiseg;
+  do update set mennyiseg = public.stock.mennyiseg + excluded.mennyiseg
+  returning mennyiseg into uj;
+
+  if new.mennyiseg < 0 and uj < 0 then
+    select nev, mertekegyseg into termek, egyseg from public.products where id = new.product_id;
+    -- a kivétel az egész beszúrást visszavonja (a stock módosítását is)
+    raise exception 'Nincs elég készlet: %, ebből a tételből csak % % van (LOT: %, lejárat: %).',
+      termek, trim_scale(greatest(uj - new.mennyiseg, 0)), egyseg,
+      coalesce(new.lot, '—'), coalesce(to_char(new.lejarat, 'YYYY-MM-DD'), '—');
+  end if;
   return new;
 end $$;
 

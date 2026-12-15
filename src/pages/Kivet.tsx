@@ -37,25 +37,33 @@ export default function Kivet() {
             .select('*')
             .eq('location_id', Number(locationId))
             .eq('product_id', Number(productId))
+            .gt('mennyiseg', 0) // üres (vagy régi, negatív) tételből nem lehet kivenni
             .order('lejarat', { ascending: true, nullsFirst: false })
             .returns<StockRow[]>()
         : Promise.resolve({ data: [] as StockRow[], error: null }),
     [locationId, productId],
   )
   const rows = stock.data ?? []
-  const selected = rows[Number(stockKey)] as StockRow | undefined
+  // Amíg a felhasználó nem választ, a FIFO szerinti (legkorábban lejáró) tétel az alapértelmezett
+  const key = stockKey !== '' ? stockKey : rows.length ? '0' : ''
+  const selected = key !== '' ? rows[Number(key)] : undefined
   const product = products.data?.find((p) => String(p.id) === productId)
+  const noStock = !!locationId && !!productId && !stock.loading && !rows.length
+  const tooMuch = !!selected && Number(qty) > selected.mennyiseg
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!session) return
     const amount = Math.abs(Number(qty))
-    // Túlvétel: figyelmeztet, de nem tilt (spec 4.2)
-    if (selected && amount > selected.mennyiseg) {
-      const ok = window.confirm(
-        `A nyilvántartás szerint csak ${selected.mennyiseg} van ebből a tételből. Biztosan kiveszed? A készlet negatívba fog menni.`,
-      )
-      if (!ok) return
+    // Negatív készlet nem megengedett: csak meglévő tételből, legfeljebb a készletnyit
+    // (az adatbázis-trigger is ellenőrzi, lásd migration_no_negative_stock.sql)
+    if (!selected) {
+      setStatus({ kind: 'error', text: 'Ebből a termékből ezen a lerakaton nincs készlet.' })
+      return
+    }
+    if (amount > selected.mennyiseg) {
+      setStatus({ kind: 'error', text: `Ebből a tételből csak ${selected.mennyiseg} ${product?.mertekegyseg ?? ''} van készleten.` })
+      return
     }
     setBusy(true)
     setStatus(null)
@@ -63,8 +71,8 @@ export default function Kivet() {
       tipus: 'KIVET',
       product_id: Number(productId),
       location_id: Number(locationId),
-      lot: selected?.lot ?? null,
-      lejarat: selected?.lejarat ?? null,
+      lot: selected.lot,
+      lejarat: selected.lejarat,
       mennyiseg: -amount, // kivét: −
       felhasznalo_id: session.user.id,
       idopont: new Date().toISOString(),
@@ -79,6 +87,7 @@ export default function Kivet() {
       setStatus({ kind: 'ok', text: 'Kivéve.' })
       setQty('')
       setMegjegyzes('')
+      setStockKey('') // a kiürült tétel eltűnik a listából: vissza a FIFO-javaslatra
       stock.reload()
     }
     setBusy(false)
@@ -107,8 +116,8 @@ export default function Kivet() {
           />
         </Field>
         <Field label="Tétel (LOT / lejárat)">
-          <select value={stockKey} onChange={(e) => setStockKey(e.target.value)} disabled={!rows.length}>
-            <option value="">{rows.length ? '— válassz —' : 'nincs készletsor'}</option>
+          <select value={key} onChange={(e) => setStockKey(e.target.value)} disabled={!rows.length} required>
+            {!rows.length && <option value="">nincs készlet</option>}
             {rows.map((r, i) => (
               <option key={`${r.lot}-${r.lejarat}`} value={i}>
                 {i === 0 && rows.length > 1 ? '★ FIFO javasolt · ' : ''}
@@ -118,8 +127,13 @@ export default function Kivet() {
           </select>
         </Field>
         <Field label={`Mennyiség${product ? ` (${product.mertekegyseg})` : ''}`}>
-          <input type="number" min="0" step="any" value={qty} onChange={(e) => setQty(e.target.value)} required />
+          <input
+            type="number" min="0" step="any" max={selected?.mennyiseg}
+            value={qty} onChange={(e) => setQty(e.target.value)} required
+          />
         </Field>
+        {noStock && <Notice kind="warn">Ebből a termékből ezen a lerakaton nincs készlet, így nem vehető ki.</Notice>}
+        {tooMuch && <Notice kind="error">Ebből a tételből csak {selected?.mennyiseg} {product?.mertekegyseg} van készleten.</Notice>}
         <Field label="Felhasználási hely">
           <select value={usagePlaceId} onChange={(e) => setUsagePlaceId(e.target.value)} required>
             <option value="">— válassz —</option>
@@ -135,7 +149,7 @@ export default function Kivet() {
           <input value={megjegyzes} onChange={(e) => setMegjegyzes(e.target.value)} />
         </Field>
         {status && <Notice kind={status.kind}>{status.text}</Notice>}
-        <button disabled={busy}>Kivét</button>
+        <button disabled={busy || noStock || tooMuch}>Kivét</button>
       </form>
     </section>
   )
