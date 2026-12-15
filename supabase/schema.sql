@@ -337,7 +337,7 @@ revoke all on public.ertesitesek from anon, authenticated;
 grant select on public.ertesitesek to authenticated;
 grant update (olvasva) on public.ertesitesek to authenticated;
 
--- Mozgás után megnézzük a termék összkészletét az adott lerakaton. A minimum alá esésnél és
+-- Mozgás után megnézzük a termék összkészletét az adott lerakaton. A minimum elérésénél és
 -- az elfogyásnál csak a határ ÁTLÉPÉSEKOR szólunk (egy már alacsony készletnél nem jön minden
 -- további kivétnél újabb értesítés). A negatív készlet viszont hiba a nyilvántartásban, ezért
 -- ott minden olyan mozgásnál szólunk, ami után a készlet negatív, és ami csökkentette.
@@ -365,15 +365,20 @@ begin
       case when elotte < 0 then '%s (%s): tovább csökkent a negatív készlet, jelenleg %s %s.'
            else '%s (%s): a készlet negatívba ment, jelenleg %s %s.' end,
       p.nev, hely, trim_scale(utana), p.mertekegyseg);
-  elsif new.tipus = 'BEVET' and p.min_mennyiseg is not null and utana < p.min_mennyiseg then
-    -- a beérkezett rendelés sem volt elég: a készlet bevételezés után is a minimum alatt van
+  elsif new.tipus = 'BEVET' and p.min_mennyiseg is not null and utana <= p.min_mennyiseg then
+    -- a beérkezett rendelés sem volt elég: a készlet bevételezés után is legfeljebb a minimumon van
     v_tipus := 'ALACSONY';
-    v_uzenet := format('%s (%s): bevételezés után is a minimum alatt van, %s %s (minimum: %s, hiányzik: %s).',
-      p.nev, hely, trim_scale(utana), p.mertekegyseg, trim_scale(p.min_mennyiseg), trim_scale(p.min_mennyiseg - utana));
+    v_uzenet := case when utana < p.min_mennyiseg
+      then format('%s (%s): bevételezés után is a minimum alatt van, %s %s (minimum: %s, hiányzik: %s).',
+        p.nev, hely, trim_scale(utana), p.mertekegyseg, trim_scale(p.min_mennyiseg), trim_scale(p.min_mennyiseg - utana))
+      else format('%s (%s): bevételezés után is csak a minimumon áll, %s %s.',
+        p.nev, hely, trim_scale(utana), p.mertekegyseg)
+    end;
   elsif utana = 0 and elotte > 0 then
     v_tipus := 'ELFOGYOTT';
     v_uzenet := format('%s (%s): elfogyott a készlet.', p.nev, hely);
-  elsif p.min_mennyiseg is not null and utana > 0 and utana < p.min_mennyiseg and elotte >= p.min_mennyiseg then
+  elsif p.min_mennyiseg is not null and utana > 0 and utana <= p.min_mennyiseg and elotte > p.min_mennyiseg then
+    -- a minimum ELÉRÉSEKOR szólunk (ugyanaz a határ, mint a Készlet képernyő piros jelölése)
     v_tipus := 'ALACSONY';
     v_uzenet := format('%s (%s): majdnem kifogyott, %s %s maradt (minimum: %s).',
       p.nev, hely, trim_scale(utana), p.mertekegyseg, trim_scale(p.min_mennyiseg));

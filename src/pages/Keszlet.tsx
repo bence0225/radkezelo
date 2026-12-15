@@ -41,8 +41,8 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
   const isLow = (r: StockRow) => {
     const total = totals.get(`${r.product_id}:${r.location_id}`) ?? 0
     const min = r.products?.min_mennyiseg
-    // negatív készlet mindig hiba, minimumtól függetlenül
-    return total < 0 || (min != null && total < min)
+    // piros, ha elfogyott (0 vagy régi negatív), vagy elérte/alá esett a minimumnak
+    return total <= 0 || (min != null && total <= min)
   }
 
   // A keresés csak a megjelenítést szűri; a minimum-számítás (fent) a lerakat összes sorát nézi
