@@ -291,6 +291,20 @@ button.danger:not(.link) { background: var(--danger); border-color: var(--danger
 .badge--reszben { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
 .badge--teljesult { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
 .badge--lezarva { background: var(--line-soft); color: var(--muted); }
+.badge--audit-folyamatban { background: var(--accent-tint); color: var(--accent-600); }
+.badge--audit-bekuldve { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.badge--audit-jovahagyva { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+/* Leltár számolás */
+.count-cell { display: inline-flex; align-items: center; gap: .4rem; justify-content: flex-end; }
+.count-cell input { width: 6.5rem; text-align: right; }
+.count-cell__same { font-size: .8rem; white-space: nowrap; }
+.count-cell__state { width: 1ch; font-weight: 700; }
+.count-cell__state--saved { color: var(--ok); }
+.count-cell__state--error { color: var(--err); }
+tr.audit-row--hiany td { background: color-mix(in srgb, var(--err) 8%, transparent); }
+tr.audit-row--hiany td:last-child { color: var(--err); }
+tr.audit-row--tobblet td { background: color-mix(in srgb, var(--warn) 9%, transparent); }
+tr.audit-row--tobblet td:last-child { color: var(--warn); }
 tr.row-click { cursor: pointer; }
 @media (any-hover: hover) { tr.row-click:hover td { background: var(--line-soft); } }
 tr.is-done td { color: var(--muted); }

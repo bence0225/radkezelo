@@ -12,4 +12,6 @@ export const T = {
   notifications: 'ertesitesek',
   orders: 'rendelesek',
   orderItems: 'rendeles_tetelek',
+  audits: 'leltarak',
+  auditItems: 'leltar_tetelek',
 } as const

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import { T } from '../lib/tables'
@@ -10,11 +10,33 @@ import { SearchSelect } from '../components/SearchSelect'
 import { productOptions } from '../lib/search'
 import { fmtNum } from '../lib/packaging'
 import { PackBreakdown } from '../components/QuantityField'
+import Leltar from './Leltar'
 
 const monthAgo = () => new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
 const today = () => new Date().toISOString().slice(0, 10)
 
+// Két fül: Riportok (diagram, összesítő, leltárív) és Leltár (számolás + jóváhagyás)
 export default function Riportok() {
+  const [tab, setTab] = useState<'riport' | 'leltar'>('riport')
+  return tab === 'riport' ? <RiportokTab tabs={<Tabs tab={tab} setTab={setTab} />} /> : (
+    <section>
+      <h2>Leltár</h2>
+      <Tabs tab={tab} setTab={setTab} />
+      <Leltar />
+    </section>
+  )
+}
+
+function Tabs({ tab, setTab }: { tab: 'riport' | 'leltar'; setTab: (t: 'riport' | 'leltar') => void }) {
+  return (
+    <div className="tabs" role="tablist">
+      <button type="button" role="tab" aria-selected={tab === 'riport'} className={tab === 'riport' ? 'active' : ''} onClick={() => setTab('riport')}>Riportok</button>
+      <button type="button" role="tab" aria-selected={tab === 'leltar'} className={tab === 'leltar' ? 'active' : ''} onClick={() => setTab('leltar')}>Leltár</button>
+    </div>
+  )
+}
+
+function RiportokTab({ tabs }: { tabs: ReactNode }) {
   const { locations } = useAuth()
   const [locationId, setLocationId] = useState('')
   const [usagePlaceId, setUsagePlaceId] = useState('')
@@ -80,6 +102,7 @@ export default function Riportok() {
   return (
     <section>
       <h2>Riportok és leltár</h2>
+      {tabs}
 
       <h3>Készletmozgás diagram</h3>
       <div className="filters">

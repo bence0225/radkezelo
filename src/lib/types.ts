@@ -2,7 +2,7 @@
 // lib/tables.ts-ben kell igazítani.
 
 export type Role = 'ADMIN' | 'FELHASZNALO'
-export type MovementType = 'BEVET' | 'KIVET' | 'JAVITAS' | 'SELEJT'
+export type MovementType = 'BEVET' | 'KIVET' | 'JAVITAS' | 'SELEJT' | 'LELTAR'
 
 export interface Profile {
   id: string
@@ -142,5 +142,37 @@ export interface OrderItem {
   products?: (Pick<Product, 'nev' | 'mertekegyseg' | 'cikkszam'> & {
     termek_csomagolasok?: Packaging[] | null
     kategoriak?: Pick<Category, 'lot_kotelezo' | 'lejarat_kotelezo'> | null
+  }) | null
+}
+
+export type AuditState = 'FOLYAMATBAN' | 'BEKULDVE' | 'JOVAHAGYVA'
+
+/** Leltár (audit) egy lerakaton. Az állapotváltásokat DB-függvények végzik (leltar_*). */
+export interface Audit {
+  id: number
+  location_id: number
+  allapot: AuditState
+  megjegyzes: string | null
+  letrehozta: string | null
+  letrehozva: string
+  bekuldte: string | null
+  bekuldve: string | null
+  jovahagyta: string | null
+  jovahagyva: string | null
+  locations?: Pick<Location, 'nev'> | null
+  leltar_tetelek?: Pick<AuditItem, 'konyv_szerint' | 'szamolt'>[] | null
+}
+
+/** Leltár tétele: könyv szerinti pillanatkép az indításkor, és a számolt mennyiség (alapegységben). */
+export interface AuditItem {
+  id: number
+  leltar_id: number
+  product_id: number
+  lot: string | null
+  lejarat: string | null
+  konyv_szerint: number
+  szamolt: number | null
+  products?: (Pick<Product, 'nev' | 'mertekegyseg' | 'cikkszam'> & {
+    termek_csomagolasok?: Pick<Packaging, 'nev' | 'mennyiseg'>[] | null
   }) | null
 }
