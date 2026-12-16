@@ -87,6 +87,8 @@ export interface Movement {
   csomagolas_nev: string | null
   csomagolas_db: number | null
   csomagolas_tartalom: number | null
+  /** Rendelésből beérkeztetett bevételezésnél: a rendelés tétele. */
+  rendeles_tetel_id?: number | null
   products?: Pick<Product, 'nev' | 'mertekegyseg'> | null
   locations?: Pick<Location, 'nev'> | null
   felhasznalasi_helyek?: Pick<UsagePlace, 'nev'> | null
@@ -111,4 +113,34 @@ export interface Ertesites {
   /** Lejárat-értesítésnél: melyik tételről szól. */
   lot: string | null
   lejarat: string | null
+}
+
+/** Rendelés. Az állapota a tételekből következik (lásd lib/orders.ts). */
+export interface Order {
+  id: number
+  azonosito: string
+  location_id: number
+  rendelve: string
+  megjegyzes: string | null
+  letrehozta: string | null
+  letrehozva: string
+  lezarva: string | null
+  locations?: Pick<Location, 'nev'> | null
+  rendeles_tetelek?: Pick<OrderItem, 'id' | 'mennyiseg' | 'beerkezett'>[] | null
+}
+
+/** Rendelés tétele. A mennyiség alapegységben; a "beerkezett"-et trigger tartja karban. */
+export interface OrderItem {
+  id: number
+  rendeles_id: number
+  product_id: number
+  mennyiseg: number
+  csomagolas_nev: string | null
+  csomagolas_db: number | null
+  csomagolas_tartalom: number | null
+  beerkezett: number
+  products?: (Pick<Product, 'nev' | 'mertekegyseg' | 'cikkszam'> & {
+    termek_csomagolasok?: Packaging[] | null
+    kategoriak?: Pick<Category, 'lot_kotelezo' | 'lejarat_kotelezo'> | null
+  }) | null
 }

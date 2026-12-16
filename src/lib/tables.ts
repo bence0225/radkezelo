@@ -10,4 +10,6 @@ export const T = {
   stock: 'stock',
   movements: 'stock_movements',
   notifications: 'ertesitesek',
+  orders: 'rendelesek',
+  orderItems: 'rendeles_tetelek',
 } as const

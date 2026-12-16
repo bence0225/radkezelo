@@ -280,6 +280,33 @@ h1, h2, h3 { margin: 0 0 .75rem; letter-spacing: -.01em; } h3 { margin-top: 2rem
 button.danger:not(.link) { background: var(--danger); border-color: var(--danger); color: #fff; }
 @media (any-hover: hover) { button.danger:not(.link):hover { background: var(--danger); border-color: var(--danger); filter: brightness(.92); } }
 
+/* Rendelések */
+.modal--wide { width: min(720px, calc(100% - 2rem)); }
+.form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem; }
+.order-row { display: grid; grid-template-columns: minmax(0, 1fr) 6rem minmax(0, 7rem) auto; gap: .4rem; align-items: center; }
+.order-row__unit { font-size: .875rem; padding-left: .2rem; }
+.order-row .packs__hint { grid-column: 2 / -1; }
+.badge { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.badge--nyitott { background: var(--accent-tint); color: var(--accent-600); }
+.badge--reszben { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.badge--teljesult { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.badge--lezarva { background: var(--line-soft); color: var(--muted); }
+tr.row-click { cursor: pointer; }
+@media (any-hover: hover) { tr.row-click:hover td { background: var(--line-soft); } }
+tr.is-done td { color: var(--muted); }
+.back-link { margin-bottom: 1rem; text-decoration: none; }
+.order-head { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.order-head h3 { margin: 0; }
+.order-meta { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: .75rem 0 1rem; }
+.order-meta dt { font-size: .75rem; color: var(--muted); }
+.order-meta dd { margin: 0; font-weight: 500; }
+.order-actions { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 1rem; }
+@media (max-width: 40rem) {
+  .form-2col { grid-template-columns: 1fr; }
+  .order-row { grid-template-columns: minmax(0, 1fr) 5rem auto; }
+  .order-row .combo { grid-column: 1 / -1; }
+}
+
 button {
   font: inherit; padding: .5rem 1rem; border: 1px solid var(--accent);
   background: var(--accent); color: var(--accent-fg); border-radius: var(--radius-sm);

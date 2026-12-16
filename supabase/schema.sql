@@ -76,6 +76,31 @@ create table public.termek_csomagolasok (
 create unique index termek_csomagolasok_egy_alapertelmezett
   on public.termek_csomagolasok (product_id) where alapertelmezett;
 
+-- Rendelések: mit rendeltünk, és mi érkezett meg belőle (a beérkeztetés rendeléshez kötött BEVET).
+create table public.rendelesek (
+  id          bigint generated always as identity primary key,
+  azonosito   text not null unique,                        -- rendelésszám
+  location_id bigint not null references public.locations (id),  -- ide érkezik
+  rendelve    date not null default current_date,
+  megjegyzes  text,
+  letrehozta  uuid default auth.uid() references public.users (id) on delete set null,
+  letrehozva  timestamptz not null default now(),
+  lezarva     timestamptz                                  -- lezárva: a hiányzó rész már nem érkezik
+);
+
+create table public.rendeles_tetelek (
+  id                  bigint generated always as identity primary key,
+  rendeles_id         bigint not null references public.rendelesek (id) on delete cascade,
+  product_id          bigint not null references public.products (id) on delete cascade,
+  mennyiseg           numeric(12, 3) not null check (mennyiseg > 0),  -- alapegységben (db)
+  -- miben rendeltük ("2 raklap") — pillanatkép, mint a mozgásoknál
+  csomagolas_nev      text,
+  csomagolas_db       numeric(12, 3),
+  csomagolas_tartalom numeric(12, 3),
+  beerkezett          numeric(12, 3) not null default 0,   -- a trigger tartja karban
+  unique (rendeles_id, product_id)
+);
+
 create table public.stock (
   id          bigint generated always as identity primary key,
   product_id  bigint not null references public.products (id),
@@ -110,7 +135,8 @@ create table public.stock_movements (
     (csomagolas_nev is null and csomagolas_db is null and csomagolas_tartalom is null)
     or (csomagolas_nev is not null and csomagolas_db > 0 and csomagolas_tartalom > 0
         and abs(mennyiseg) = round(csomagolas_db * csomagolas_tartalom, 3))
-  )
+  ),
+  rendeles_tetel_id   bigint references public.rendeles_tetelek (id)   -- rendelésből beérkeztetett BEVET
 );
 
 create index on public.stock_movements (product_id);
@@ -118,6 +144,9 @@ create index on public.stock_movements (location_id);
 create index on public.stock_movements (idopont desc);
 create index on public.stock (location_id);
 create index on public.stock_movements (felhasznalasi_hely_id);
+create index on public.stock_movements (rendeles_tetel_id);
+create index on public.rendelesek (location_id);
+create index on public.rendeles_tetelek (product_id);
 
 -- RLS-t rögtön a táblák után kapcsoljuk be (mielőtt bármilyen $$-idézéses függvény jönne) —
 -- a Studio SQL Editor a Run gombnál automatikusan RLS-bekapcsoló sorokat told a szkript
@@ -133,6 +162,8 @@ alter table public.products        enable row level security;
 alter table public.termek_csomagolasok enable row level security;
 alter table public.stock           enable row level security;
 alter table public.stock_movements enable row level security;
+alter table public.rendelesek       enable row level security;
+alter table public.rendeles_tetelek enable row level security;
 
 -- ============================================================
 -- 1b. Auth-szinkron trigger
@@ -191,6 +222,23 @@ begin
       raise exception 'Selejtezésnél az indok megadása kötelező';
     end if;
   end if;
+  if new.rendeles_tetel_id is not null then
+    if new.tipus not in ('BEVET', 'JAVITAS') then
+      raise exception 'Rendeléshez csak bevételezés (vagy annak javítása) kapcsolható';
+    end if;
+    if not exists (
+      select 1 from public.rendeles_tetelek t join public.rendelesek r on r.id = t.rendeles_id
+      where t.id = new.rendeles_tetel_id and t.product_id = new.product_id and r.location_id = new.location_id
+    ) then
+      raise exception 'A bevételezés nem egyezik a rendelés tételével (termék vagy lerakat)';
+    end if;
+    if new.tipus = 'BEVET' and exists (
+      select 1 from public.rendeles_tetelek t join public.rendelesek r on r.id = t.rendeles_id
+      where t.id = new.rendeles_tetel_id and r.lezarva is not null
+    ) then
+      raise exception 'Lezárt rendelésre nem lehet bevételezni — előbb nyisd újra';
+    end if;
+  end if;
   return new;
 end $$;
 
@@ -225,6 +273,19 @@ end $$;
 
 create trigger movement_updates_stock after insert on public.stock_movements
   for each row execute function public.apply_movement_to_stock();
+
+-- A "beérkezett" mennyiség karbantartása (a felhasználók a tételt nem írhatják, ezért security definer)
+create function public.apply_movement_to_order() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if new.rendeles_tetel_id is not null then
+    update public.rendeles_tetelek set beerkezett = beerkezett + new.mennyiseg where id = new.rendeles_tetel_id;
+  end if;
+  return new;
+end $$;
+
+create trigger movement_updates_order after insert on public.stock_movements
+  for each row execute function public.apply_movement_to_order();
 
 -- A napló csak bővíthető: update/delete senkinek (a service role-nak sem) — csak új, javító sor
 -- Kivétel: az admin_delete_product függvény a saját tranzakciójában engedélyezi a törlést
@@ -281,6 +342,14 @@ create policy products_admin on public.products for all    to authenticated usin
 
 create policy termek_csomagolasok_read  on public.termek_csomagolasok for select to authenticated using (true);
 create policy termek_csomagolasok_admin on public.termek_csomagolasok for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+
+-- Rendelések: olvasni az láthatja, aki a lerakathoz hozzáfér; módosítani csak Admin
+create policy rendelesek_read  on public.rendelesek for select to authenticated using (public.has_location(location_id));
+create policy rendelesek_admin on public.rendelesek for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy rendeles_tetelek_read on public.rendeles_tetelek for select to authenticated
+  using (exists (select 1 from public.rendelesek r where r.id = rendeles_id and public.has_location(r.location_id)));
+create policy rendeles_tetelek_admin on public.rendeles_tetelek for all to authenticated
+  using (public.is_admin()) with check (public.is_admin());
 
 -- stock: csak olvasható (a triggerek írják)
 create policy stock_read on public.stock for select to authenticated using (public.has_location(location_id));

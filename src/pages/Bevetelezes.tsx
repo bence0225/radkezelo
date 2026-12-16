@@ -8,9 +8,10 @@ import { Field, Loading, Notice } from '../components/ui'
 import { SearchSelect } from '../components/SearchSelect'
 import { productOptions } from '../lib/search'
 import { QuantityField } from '../components/QuantityField'
+import Rendelesek from './Rendelesek'
 import { defaultUnit, fmtNum, packagingFields, round3, unitsOf } from '../lib/packaging'
 
-export default function Bevetelezes() {
+function BevetelezesForm() {
   const { locations, session } = useAuth()
   const products = useQuery(
     () => supabase.from(T.products).select('*, kategoriak(*), termek_csomagolasok(*)').eq('aktiv', true).order('nev').returns<Product[]>(),
@@ -79,8 +80,7 @@ export default function Bevetelezes() {
   }
 
   return (
-    <section>
-      <h2>Bevételezés</h2>
+    <>
       <Loading loading={products.loading} error={products.error} />
       <form className="card form" onSubmit={submit}>
         <Field label="Lerakat">
@@ -116,6 +116,21 @@ export default function Bevetelezes() {
         {status && <Notice kind={status.kind}>{status.text}</Notice>}
         <button disabled={busy}>Bevételezés</button>
       </form>
+    </>
+  )
+}
+
+// Két fül: sima Bevételezés, és Rendelések (rendelés felvétele, beérkeztetés tételenként)
+export default function Bevetelezes() {
+  const [tab, setTab] = useState<'bevet' | 'rendelesek'>('bevet')
+  return (
+    <section>
+      <h2>{tab === 'bevet' ? 'Bevételezés' : 'Rendelések'}</h2>
+      <div className="tabs" role="tablist">
+        <button type="button" role="tab" aria-selected={tab === 'bevet'} className={tab === 'bevet' ? 'active' : ''} onClick={() => setTab('bevet')}>Bevételezés</button>
+        <button type="button" role="tab" aria-selected={tab === 'rendelesek'} className={tab === 'rendelesek' ? 'active' : ''} onClick={() => setTab('rendelesek')}>Rendelések</button>
+      </div>
+      {tab === 'bevet' ? <BevetelezesForm /> : <Rendelesek />}
     </section>
   )
 }

@@ -31,7 +31,7 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
 
 // Felugró ablak a natív <dialog> elemre építve: a böngésző adja a fókuszcsapdát és az Esc-re
 // zárást. A háttérre kattintás szándékosan NEM zár be, hogy egy félig kitöltött űrlap ne vesszen el.
-export function Modal({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+export function Modal({ open, title, onClose, children, wide }: { open: boolean; title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -44,7 +44,7 @@ export function Modal({ open, title, onClose, children }: { open: boolean; title
   }, [open])
 
   return (
-    <dialog ref={ref} className="modal" onClose={onClose} aria-labelledby="modal-title">
+    <dialog ref={ref} className={`modal${wide ? ' modal--wide' : ''}`} onClose={onClose} aria-labelledby="modal-title">
       {open && (
         <>
           <div className="modal__head">

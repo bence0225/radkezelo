@@ -63,6 +63,8 @@ export default function Naplo() {
       csomagolas_nev: m.csomagolas_nev,
       csomagolas_db: m.csomagolas_db,
       csomagolas_tartalom: m.csomagolas_tartalom,
+      // rendelésből érkezett bevételezés javítása a rendelés "beérkezett" mennyiségét is csökkenti
+      rendeles_tetel_id: m.rendeles_tetel_id ?? null,
     }
     const { error } = await supabase.from(T.movements).insert(row)
     setMsg(error ? error.message : null)
