@@ -15,7 +15,7 @@ import type { ScrapPreset } from './Kivet'
 export interface StockFocus { productId: number; locationId: number; key: number }
 
 export default function Keszlet({ focus = null, onScrap }: { focus?: StockFocus | null; onScrap?: (p: Omit<ScrapPreset, 'key'>) => void }) {
-  const { locations } = useAuth()
+  const { locations, isAdmin } = useAuth()
   const [locationId, setLocationId] = useState(focus ? String(focus.locationId) : '')
   const [kereses, setKereses] = useState('')
   const tableRef = useRef<HTMLDivElement>(null)
@@ -32,8 +32,10 @@ export default function Keszlet({ focus = null, onScrap }: { focus?: StockFocus 
   const stock = useQuery(() => {
     let q = supabase.from(T.stock).select('*, products(nev, mertekegyseg, min_mennyiseg, cikkszam, termek_csomagolasok(nev, mennyiseg), kategoriak(lejarat_figyelmeztetes_nap)), locations(nev)')
     if (locationId) q = q.eq('location_id', Number(locationId))
+    // Felhasználó csak azt látja, amiből ki tud venni; az Admin a kifogyott (0-s) tételeket is
+    if (!isAdmin) q = q.gt('mennyiseg', 0)
     return q.order('product_id').returns<StockRow[]>()
-  }, [locationId])
+  }, [locationId, isAdmin])
 
   const rows = stock.data ?? []
   // Termék+lerakat összmennyiség a minimumhoz képest (spec 4.3)
