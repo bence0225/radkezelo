@@ -39,6 +39,8 @@ create table public.kategoriak (
   nev              text not null unique,
   lot_kotelezo     boolean not null default false,
   lejarat_kotelezo boolean not null default false,
+  -- ennyi nappal a lejárat előtt jön "Hamarosan lejár" értesítés (check_expiry)
+  lejarat_figyelmeztetes_nap integer not null default 30 check (lejarat_figyelmeztetes_nap >= 0),
   aktiv            boolean not null default true
 );
 
@@ -87,7 +89,7 @@ create table public.stock (
 
 create table public.stock_movements (
   id                 bigint generated always as identity primary key,
-  tipus              text not null check (tipus in ('BEVET', 'KIVET', 'JAVITAS')),
+  tipus              text not null check (tipus in ('BEVET', 'KIVET', 'JAVITAS', 'SELEJT')),
   product_id         bigint not null references public.products (id),
   location_id        bigint not null references public.locations (id),
   lot                text,
@@ -163,7 +165,7 @@ create trigger on_auth_user_created
 -- ============================================================
 
 -- BEVET esetén a kategória szerint kötelező a LOT / lejárat (spec 4.1), KIVET-nél a
--- felhasználási hely — DB-szinten is
+-- felhasználási hely, SELEJT-nél az indok — DB-szinten is
 create function public.check_movement_requirements() returns trigger
 language plpgsql set search_path = public as $$
 declare k public.kategoriak;
@@ -180,6 +182,14 @@ begin
   end if;
   if new.tipus = 'KIVET' and new.felhasznalasi_hely_id is null then
     raise exception 'Kivételnél a felhasználási hely megadása kötelező';
+  end if;
+  if new.tipus = 'SELEJT' then
+    if new.mennyiseg >= 0 then
+      raise exception 'Selejtezés csak csökkentheti a készletet';
+    end if;
+    if coalesce(btrim(new.megjegyzes), '') = '' then
+      raise exception 'Selejtezésnél az indok megadása kötelező';
+    end if;
   end if;
   return new;
 end $$;
@@ -341,14 +351,16 @@ grant usage, select on all sequences in schema public to authenticated;
 create table public.ertesitesek (
   id            bigint generated always as identity primary key,
   user_id       uuid   not null references public.users (id) on delete cascade,
-  tipus         text   not null check (tipus in ('ALACSONY', 'ELFOGYOTT', 'NEGATIV')),
+  tipus         text   not null check (tipus in ('ALACSONY', 'ELFOGYOTT', 'NEGATIV', 'LEJAR', 'LEJART')),
   product_id    bigint not null references public.products (id) on delete cascade,
   location_id   bigint not null references public.locations (id) on delete cascade,
   mennyiseg     numeric(12, 3) not null,   -- termék+lerakat összkészlete az esemény után
   min_mennyiseg numeric(12, 3),
   uzenet        text   not null,
   letrehozva    timestamptz not null default now(),
-  olvasva       timestamptz
+  olvasva       timestamptz,
+  lot           text,                      -- lejárat-értesítésnél: melyik tétel
+  lejarat       date
 );
 
 -- RLS rögtön a tábla után (lásd schema.sql: a Studio RLS-asszisztense miatt)
@@ -432,6 +444,62 @@ create trigger movement_updates_stock_notify after insert on public.stock_moveme
 -- Élő frissítés a csengőhöz (Supabase Realtime; az RLS itt is érvényes)
 alter publication supabase_realtime add table public.ertesitesek;
 
+-- Napi lejárat-ellenőrzés (lejárat-riasztás). Visszaadja, hány értesítés jött létre.
+--    Címzettek: az aktív Adminok és a lerakathoz rendelt aktív Felhasználók (mint a többi értesítésnél).
+create function public.check_expiry() returns integer
+language plpgsql security definer set search_path = public as $$
+declare
+  ma       date := (now() at time zone 'Europe/Budapest')::date;
+  r        record;
+  napok    integer;
+  v_tipus  text;
+  v_uzenet text;
+  db       integer;
+  osszes   integer := 0;
+begin
+  for r in
+    select s.product_id, s.location_id, s.lot, s.lejarat, s.mennyiseg,
+           p.nev, p.mertekegyseg, l.nev as hely
+    from public.stock s
+    join public.products p   on p.id = s.product_id
+    join public.kategoriak k on k.id = p.kategoria_id
+    join public.locations l  on l.id = s.location_id
+    where s.mennyiseg > 0 and s.lejarat is not null and p.aktiv and l.aktiv
+      and s.lejarat <= ma + k.lejarat_figyelmeztetes_nap
+  loop
+    napok := r.lejarat - ma;
+    if napok < 0 then
+      v_tipus := 'LEJART';
+      v_uzenet := format('%s (%s): lejárt (lejárat: %s, LOT: %s), még %s %s van belőle — selejtezni kell.',
+        r.nev, r.hely, to_char(r.lejarat, 'YYYY-MM-DD'), coalesce(r.lot, '—'), trim_scale(r.mennyiseg), r.mertekegyseg);
+    else
+      v_tipus := 'LEJAR';
+      v_uzenet := format('%s (%s): %s lejár (lejárat: %s, LOT: %s), készleten: %s %s.',
+        r.nev, r.hely,
+        case napok when 0 then 'ma' when 1 then 'holnap' else napok || ' nap múlva' end,
+        to_char(r.lejarat, 'YYYY-MM-DD'), coalesce(r.lot, '—'), trim_scale(r.mennyiseg), r.mertekegyseg);
+    end if;
+
+    insert into public.ertesitesek (user_id, tipus, product_id, location_id, mennyiseg, uzenet, lot, lejarat)
+    select u.id, v_tipus, r.product_id, r.location_id, r.mennyiseg, v_uzenet, r.lot, r.lejarat
+    from public.users u
+    where u.aktiv
+      and (u.szerepkor = 'ADMIN'
+           or exists (select 1 from public.user_locations ul where ul.user_id = u.id and ul.location_id = r.location_id))
+      -- tételenként és típusonként csak egyszer szólunk
+      and not exists (
+        select 1 from public.ertesitesek e
+        where e.user_id = u.id and e.tipus = v_tipus and e.product_id = r.product_id
+          and e.location_id = r.location_id and e.lot is not distinct from r.lot and e.lejarat = r.lejarat);
+    get diagnostics db = row_count;
+    osszes := osszes + db;
+  end loop;
+  return osszes;
+end $$;
+
+-- Csak az ütemező (és a Dashboard) futtathatja, a böngészőből nem hívható
+revoke execute on function public.check_expiry() from public, anon, authenticated;
+
 -- ============================================================
 -- 4. Induló adatok
 -- ============================================================
@@ -451,3 +519,11 @@ insert into public.locations (nev) values ('Központi Raktár');
 -- (a trigger már létrehozta a profilt Felhasználóként — ezt állítjuk Adminná)
 -- update public.users set nev = 'Teljes Név', szerepkor = 'ADMIN', aktiv = true
 -- where email = 'te@example.com';
+
+-- ============================================================
+-- 6. Lejárat-ellenőrzés ütemezése (pg_cron) — minden nap 05:00 UTC (magyar idő szerint 6–7 óra).
+--    Ha hibát ad: Dashboard → Database → Extensions → pg_cron bekapcsolása, majd újra.
+-- ============================================================
+
+create extension if not exists pg_cron with schema pg_catalog;
+select cron.schedule('lejarat-ellenorzes', '0 5 * * *', 'select public.check_expiry()');

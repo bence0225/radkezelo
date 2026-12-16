@@ -246,6 +246,7 @@ function CategoriesAdmin() {
   const [nev, setNev] = useState('')
   const [lotKotelezo, setLotKotelezo] = useState(false)
   const [lejaratKotelezo, setLejaratKotelezo] = useState(false)
+  const [figyNap, setFigyNap] = useState('30')
   const [aktiv, setAktiv] = useState(true)
   const [open, setOpen] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
@@ -253,11 +254,11 @@ function CategoriesAdmin() {
   const [busy, setBusy] = useState(false)
 
   function startNew() {
-    setEditingId(null); setNev(''); setLotKotelezo(false); setLejaratKotelezo(false); setAktiv(true)
+    setEditingId(null); setNev(''); setLotKotelezo(false); setLejaratKotelezo(false); setFigyNap('30'); setAktiv(true)
     setFormError(null); setStatus(null); setOpen(true)
   }
   function startEdit(c: Category) {
-    setEditingId(c.id); setNev(c.nev); setLotKotelezo(c.lot_kotelezo); setLejaratKotelezo(c.lejarat_kotelezo); setAktiv(c.aktiv)
+    setEditingId(c.id); setNev(c.nev); setLotKotelezo(c.lot_kotelezo); setLejaratKotelezo(c.lejarat_kotelezo); setFigyNap(String(c.lejarat_figyelmeztetes_nap)); setAktiv(c.aktiv)
     setFormError(null); setStatus(null); setOpen(true)
   }
 
@@ -265,7 +266,7 @@ function CategoriesAdmin() {
     e.preventDefault()
     setBusy(true)
     setStatus(null)
-    const row = { nev: nev.trim(), lot_kotelezo: lotKotelezo, lejarat_kotelezo: lejaratKotelezo, aktiv }
+    const row = { nev: nev.trim(), lot_kotelezo: lotKotelezo, lejarat_kotelezo: lejaratKotelezo, lejarat_figyelmeztetes_nap: Number(figyNap), aktiv }
     const { error } = editingId
       ? await supabase.from(T.categories).update(row).eq('id', editingId)
       : await supabase.from(T.categories).insert(row)
@@ -292,6 +293,9 @@ function CategoriesAdmin() {
           </Field>
           <Toggle label="LOT kötelező" checked={lotKotelezo} onChange={setLotKotelezo} />
           <Toggle label="Lejárat kötelező" checked={lejaratKotelezo} onChange={setLejaratKotelezo} />
+          <Field label="Lejárati figyelmeztetés (ennyi nappal előtte)">
+            <input type="number" min="0" step="1" value={figyNap} onChange={(e) => setFigyNap(e.target.value)} required />
+          </Field>
           <Toggle label="Aktív" checked={aktiv} onChange={setAktiv} />
           {formError && <Notice kind="error">{formError}</Notice>}
           <div className="modal__actions">
@@ -309,13 +313,14 @@ function CategoriesAdmin() {
       <Loading loading={list.loading} error={list.error} />
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Név</th><th>LOT</th><th>Lejárat</th><th>Aktív</th><th></th></tr></thead>
+          <thead><tr><th>Név</th><th>LOT</th><th>Lejárat</th><th className="num">Figyelmeztetés</th><th>Aktív</th><th></th></tr></thead>
           <tbody>
             {list.data?.map((c) => (
               <tr key={c.id}>
                 <td>{c.nev}</td>
                 <td>{c.lot_kotelezo ? 'kötelező' : '—'}</td>
                 <td>{c.lejarat_kotelezo ? 'kötelező' : '—'}</td>
+                <td className="num">{c.lejarat_figyelmeztetes_nap} nappal előtte</td>
                 <td>{c.aktiv ? 'igen' : 'nem'}</td>
                 <td>
                   <div className="row-actions">

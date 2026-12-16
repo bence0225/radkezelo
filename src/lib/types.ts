@@ -2,7 +2,7 @@
 // lib/tables.ts-ben kell igazítani.
 
 export type Role = 'ADMIN' | 'FELHASZNALO'
-export type MovementType = 'BEVET' | 'KIVET' | 'JAVITAS'
+export type MovementType = 'BEVET' | 'KIVET' | 'JAVITAS' | 'SELEJT'
 
 export interface Profile {
   id: string
@@ -23,6 +23,8 @@ export interface Category {
   nev: string
   lot_kotelezo: boolean
   lejarat_kotelezo: boolean
+  /** Ennyi nappal a lejárat előtt jön "Hamarosan lejár" értesítés. */
+  lejarat_figyelmeztetes_nap: number
   aktiv: boolean
 }
 
@@ -62,6 +64,7 @@ export interface StockRow {
   mennyiseg: number
   products?: (Pick<Product, 'nev' | 'mertekegyseg' | 'min_mennyiseg' | 'cikkszam'> & {
     termek_csomagolasok?: Pick<Packaging, 'nev' | 'mennyiseg'>[] | null
+    kategoriak?: Pick<Category, 'lejarat_figyelmeztetes_nap'> | null
   }) | null
   locations?: Pick<Location, 'nev'> | null
 }
@@ -91,9 +94,9 @@ export interface Movement {
 
 export type NewMovement = Omit<Movement, 'id' | 'products' | 'locations' | 'felhasznalasi_helyek'>
 
-export type NotificationType = 'ALACSONY' | 'ELFOGYOTT' | 'NEGATIV'
+export type NotificationType = 'ALACSONY' | 'ELFOGYOTT' | 'NEGATIV' | 'LEJAR' | 'LEJART'
 
-/** Készlet-értesítés (alacsony / elfogyott / negatív) — a DB-trigger hozza létre. */
+/** Készlet-értesítés (alacsony / elfogyott / negatív: DB-trigger; lejár / lejárt: napi ellenőrzés). */
 export interface Ertesites {
   id: number
   user_id: string
@@ -105,4 +108,7 @@ export interface Ertesites {
   uzenet: string
   letrehozva: string
   olvasva: string | null
+  /** Lejárat-értesítésnél: melyik tételről szól. */
+  lot: string | null
+  lejarat: string | null
 }

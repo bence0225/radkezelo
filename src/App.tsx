@@ -2,7 +2,7 @@ import { useState, type ComponentType } from 'react'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import Login from './pages/Login'
 import Bevetelezes from './pages/Bevetelezes'
-import Kivet from './pages/Kivet'
+import Kivet, { type ScrapPreset } from './pages/Kivet'
 import Keszlet, { type StockFocus } from './pages/Keszlet'
 import Naplo from './pages/Naplo'
 import Torzsadatok from './pages/Torzsadatok'
@@ -29,6 +29,8 @@ function Shell() {
   const [screen, setScreen] = useState('keszlet')
   // Értesítésre kattintva a Készlet ezt a terméket mutatja (a key minden kattintásnál új)
   const [focus, setFocus] = useState<StockFocus | null>(null)
+  // A Készlet "Selejtezés" linkje: a Kivét képernyő Selejtezés fülére visz, ezzel a tétellel
+  const [scrap, setScrap] = useState<ScrapPreset | null>(null)
 
   if (loading) return <p className="msg muted">Betöltés…</p>
   if (!session) return <Login />
@@ -66,7 +68,7 @@ function Shell() {
             <button
               key={s.key}
               className={`nav__item${s.key === active.key ? ' is-active' : ''}`}
-              onClick={() => { setScreen(s.key); setFocus(null) }}
+              onClick={() => { setScreen(s.key); setFocus(null); setScrap(null) }}
               aria-current={s.key === active.key ? 'page' : undefined}
             >
               <s.Icon className="nav__icon" aria-hidden="true" />
@@ -92,7 +94,9 @@ function Shell() {
           </button>
         </div>
       </header>
-      <main className={`page${active.wide ? ' page--wide' : ''}`}>{active.key === 'keszlet' ? <Keszlet focus={focus} /> : <Page />}</main>
+      <main className={`page${active.wide ? ' page--wide' : ''}`}>{active.key === 'keszlet'
+        ? <Keszlet focus={focus} onScrap={(p) => { setScrap({ ...p, key: Date.now() }); setScreen('kivet') }} />
+        : active.key === 'kivet' ? <Kivet preset={scrap} /> : <Page />}</main>
     </>
   )
 }

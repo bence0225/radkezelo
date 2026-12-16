@@ -7,6 +7,8 @@ const TIPUS_CIMKE: Record<Ertesites['tipus'], string> = {
   NEGATIV: 'Negatív készlet',
   ELFOGYOTT: 'Elfogyott',
   ALACSONY: 'Alacsony készlet',
+  LEJART: 'Lejárt',
+  LEJAR: 'Hamarosan lejár',
 }
 
 function formatIdo(iso: string) {

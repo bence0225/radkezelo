@@ -8,11 +8,13 @@ import { Field, Loading } from '../components/ui'
 import { matches } from '../lib/search'
 import { fmtNum } from '../lib/packaging'
 import { PackBreakdown } from '../components/QuantityField'
+import { expiryLabel, expiryState } from '../lib/expiry'
+import type { ScrapPreset } from './Kivet'
 
 /** Értesítésből érkezve: erre a termékre/lerakatra ugrik a lista. A key kattintásonként új. */
 export interface StockFocus { productId: number; locationId: number; key: number }
 
-export default function Keszlet({ focus = null }: { focus?: StockFocus | null }) {
+export default function Keszlet({ focus = null, onScrap }: { focus?: StockFocus | null; onScrap?: (p: Omit<ScrapPreset, 'key'>) => void }) {
   const { locations } = useAuth()
   const [locationId, setLocationId] = useState(focus ? String(focus.locationId) : '')
   const [kereses, setKereses] = useState('')
@@ -28,7 +30,7 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
   }
 
   const stock = useQuery(() => {
-    let q = supabase.from(T.stock).select('*, products(nev, mertekegyseg, min_mennyiseg, cikkszam, termek_csomagolasok(nev, mennyiseg)), locations(nev)')
+    let q = supabase.from(T.stock).select('*, products(nev, mertekegyseg, min_mennyiseg, cikkszam, termek_csomagolasok(nev, mennyiseg), kategoriak(lejarat_figyelmeztetes_nap)), locations(nev)')
     if (locationId) q = q.eq('location_id', Number(locationId))
     return q.order('product_id').returns<StockRow[]>()
   }, [locationId])
@@ -101,7 +103,9 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
                 <td className="stack-title wrap" data-label="Termék">{r.products?.nev}</td>
                 <td data-label="Lerakat">{r.locations?.nev}</td>
                 <td data-label="LOT">{r.lot ?? '—'}</td>
-                <td data-label="Lejárat">{r.lejarat ?? '—'}</td>
+                <td data-label="Lejárat">
+                  <Lejarat r={r} onScrap={onScrap} />
+                </td>
                 <td className="num" data-label="Mennyiség">
                   {/* egyetlen elem, hogy mobilon a kártyanézetben egy cellában maradjon */}
                   <span>
@@ -121,3 +125,21 @@ export default function Keszlet({ focus = null }: { focus?: StockFocus | null })
   )
 }
 
+// Lejárat a jelölésével: piros "lejárt", sárga "12 nap", és lejáró tételnél Selejtezés link.
+// Egyetlen elemben, hogy mobilon a kártyanézetben egy cellában maradjon.
+function Lejarat({ r, onScrap }: { r: StockRow; onScrap?: (p: Omit<ScrapPreset, 'key'>) => void }) {
+  if (!r.lejarat) return <span>—</span>
+  const allapot = r.mennyiseg > 0 ? expiryState(r.lejarat, r.products?.kategoriak?.lejarat_figyelmeztetes_nap) : null
+  return (
+    <span className="expiry">
+      {r.lejarat}
+      {allapot && <span className={`expiry__badge expiry__badge--${allapot}`}>{expiryLabel(r.lejarat)}</span>}
+      {allapot && onScrap && (
+        <button type="button" className="link danger expiry__scrap"
+          onClick={() => onScrap({ locationId: r.location_id, productId: r.product_id, lot: r.lot, lejarat: r.lejarat })}>
+          Selejtezés
+        </button>
+      )}
+    </span>
+  )
+}

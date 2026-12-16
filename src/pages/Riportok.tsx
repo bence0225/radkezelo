@@ -32,21 +32,23 @@ export default function Riportok() {
   const usage = useQuery(() => {
     let q = supabase
       .from(T.movements)
-      .select('product_id, mennyiseg, egysegar, products(nev, mertekegyseg)')
-      .eq('tipus', 'KIVET')
+      .select('tipus, product_id, mennyiseg, egysegar, products(nev, mertekegyseg)')
+      .in('tipus', ['KIVET', 'SELEJT'])
       .gte('idopont', from)
       .lte('idopont', `${to}T23:59:59`)
     if (locationId) q = q.eq('location_id', Number(locationId))
     if (usagePlaceId) q = q.eq('felhasznalasi_hely_id', Number(usagePlaceId))
-    return q.returns<Pick<Movement, 'product_id' | 'mennyiseg' | 'egysegar' | 'products'>[]>()
+    return q.returns<Pick<Movement, 'tipus' | 'product_id' | 'mennyiseg' | 'egysegar' | 'products'>[]>()
   }, [locationId, usagePlaceId, from, to])
 
   // A mennyiség mindig beleszámít, a költség csak ahol van egységár (spec 4.6).
   // TODO: az egységár a BEVET soron van — a KIVET sorok árát a trigger/riport-lekérdezés kösse a LOT bevételi árához.
-  const byProduct = new Map<number, { nev: string; unit: string; qty: number; cost: number }>()
+  // A selejt külön oszlopba kerül (felhasználási helyre szűrve értelemszerűen nincs selejt)
+  const byProduct = new Map<number, { nev: string; unit: string; qty: number; selejt: number; cost: number }>()
   for (const m of usage.data ?? []) {
-    const cur = byProduct.get(m.product_id) ?? { nev: m.products?.nev ?? String(m.product_id), unit: m.products?.mertekegyseg ?? '', qty: 0, cost: 0 }
-    cur.qty += Math.abs(m.mennyiseg)
+    const cur = byProduct.get(m.product_id) ?? { nev: m.products?.nev ?? String(m.product_id), unit: m.products?.mertekegyseg ?? '', qty: 0, selejt: 0, cost: 0 }
+    if (m.tipus === 'SELEJT') cur.selejt += Math.abs(m.mennyiseg)
+    else cur.qty += Math.abs(m.mennyiseg)
     if (m.egysegar != null) cur.cost += Math.abs(m.mennyiseg) * m.egysegar
     byProduct.set(m.product_id, cur)
   }
@@ -101,7 +103,7 @@ export default function Riportok() {
         <p className="msg muted">Válassz terméket és lerakatot a diagram megjelenítéséhez.</p>
       )}
 
-      <h3>Időszakos statisztika (felhasználás)</h3>
+      <h3>Időszakos statisztika (felhasználás és selejt)</h3>
       <div className="filters">
         <Field label="Lerakat">
           <select value={locationId} onChange={(e) => setLocationId(e.target.value)}>
@@ -121,16 +123,17 @@ export default function Riportok() {
       <Loading loading={usage.loading} error={usage.error} />
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Termék</th><th className="num">Felhasznált</th><th className="num">Költség</th></tr></thead>
+          <thead><tr><th>Termék</th><th className="num">Felhasznált</th><th className="num">Selejtezett</th><th className="num">Költség</th></tr></thead>
           <tbody>
             {[...byProduct.values()].map((r) => (
               <tr key={r.nev}>
                 <td>{r.nev}</td>
-                <td className="num">{r.qty} {r.unit}</td>
+                <td className="num">{r.qty ? `${fmtNum(r.qty)} ${r.unit}` : '—'}</td>
+                <td className="num">{r.selejt ? `${fmtNum(r.selejt)} ${r.unit}` : '—'}</td>
                 <td className="num">{r.cost ? r.cost.toLocaleString('hu-HU') : '—'}</td>
               </tr>
             ))}
-            {!usage.loading && !byProduct.size && <tr><td colSpan={3} className="muted">Nincs adat az időszakban.</td></tr>}
+            {!usage.loading && !byProduct.size && <tr><td colSpan={4} className="muted">Nincs adat az időszakban.</td></tr>}
           </tbody>
         </table>
       </div>

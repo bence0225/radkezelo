@@ -24,6 +24,8 @@ const TARGY: Record<string, string> = {
   NEGATIV: 'Negatív készlet',
   ELFOGYOTT: 'Elfogyott a készlet',
   ALACSONY: 'Alacsony készlet',
+  LEJART: 'Lejárt termék — selejtezni kell',
+  LEJAR: 'Hamarosan lejáró termék',
 }
 
 Deno.serve(async (req) => {

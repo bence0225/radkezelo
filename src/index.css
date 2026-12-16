@@ -190,12 +190,13 @@ h1, h2, h3 { margin: 0 0 .75rem; letter-spacing: -.01em; } h3 { margin-top: 2rem
 .bell__time { color: var(--muted); font-size: .75rem; }
 .bell__dot { flex: none; width: 8px; height: 8px; margin-top: .4rem; border-radius: 50%; }
 .bell__dot--negativ, .bell__dot--elfogyott { background: var(--danger); }
-.bell__dot--alacsony { background: var(--warn); }
+.bell__dot--alacsony, .bell__dot--lejar { background: var(--warn); }
+.bell__dot--lejart { background: var(--danger); }
 
 /* Élőben érkezett értesítés: fehér kártya, bal oldalon a típus színével */
 .bell__toast { width: min(320px, calc(100vw - 2rem)); max-width: none; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-left: 4px solid var(--danger); }
 .bell__toast::before { background: var(--surface); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
-.bell__toast--alacsony { border-left-color: var(--warn); }
+.bell__toast--alacsony, .bell__toast--lejar { border-left-color: var(--warn); }
 .bell__toast-body {
   flex: 1; display: grid; gap: .2rem; padding: 0; text-align: left;
   border: none; background: none; color: inherit; font-weight: 400; font-size: .8125rem; line-height: 1.4;
@@ -267,6 +268,17 @@ h1, h2, h3 { margin: 0 0 .75rem; letter-spacing: -.01em; } h3 { margin-top: 2rem
 .packs__hint { grid-column: 3 / -1; color: var(--accent-600); font-size: .75rem; font-weight: 600; margin-top: -.2rem; }
 .packs > .link { justify-self: start; }
 .packs-cell { font-size: .8125rem; }
+
+/* Lejárat jelölése a Készletben: piros "lejárt", sárga "12 nap", mellette Selejtezés link */
+.expiry { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .2rem .45rem; }
+.expiry__badge { padding: .05rem .45rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+.expiry__badge--lejart { background: var(--danger-tint); color: var(--err); }
+.expiry__badge--hamarosan { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.expiry__scrap { font-size: .8125rem; }
+.qty__all { justify-self: start; font-size: .8125rem; margin-top: -.5rem; }
+/* Veszélyes műveletet végző fő gomb (pl. Selejtezés) */
+button.danger:not(.link) { background: var(--danger); border-color: var(--danger); color: #fff; }
+@media (any-hover: hover) { button.danger:not(.link):hover { background: var(--danger); border-color: var(--danger); filter: brightness(.92); } }
 
 button {
   font: inherit; padding: .5rem 1rem; border: 1px solid var(--accent);
