@@ -76,8 +76,13 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
   }
 
   // --- Leltár ív ---
-  const [sheetLoc, setSheetLoc] = useState('')
-  const sheetLocName = locations.find((l) => String(l.id) === sheetLoc)?.nev ?? ''
+  // Érték: 'L:<id>' lerakat, 'H:<id>' felhasználási hely
+  const [sheetSel, setSheetSel] = useState('')
+  const [sheetKind, sheetIdStr] = sheetSel.split(':')
+  const sheetId = Number(sheetIdStr)
+  const isPlace = sheetKind === 'H'
+  const sheetLocName = (isPlace ? usagePlaces.data?.find((h) => h.id === sheetId)?.nev : locations.find((l) => l.id === sheetId)?.nev) ?? ''
+  const cols = isPlace ? 6 : 8
   const [printDate] = useState(() => new Date().toLocaleDateString('hu-HU'))
   // Nyomtatás idejére a lapcím a leltárívé (PDF-mentésnél ez lesz a fájlnév)
   function printSheet() {
@@ -88,15 +93,34 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
   }
   const sheet = useQuery(
     () =>
-      sheetLoc
-        ? supabase
-            .from(T.stock)
-            .select('*, products(nev, mertekegyseg, cikkszam, termek_csomagolasok(nev, mennyiseg))')
-            .eq('location_id', Number(sheetLoc))
-            .order('product_id')
-            .returns<StockRow[]>()
-        : Promise.resolve({ data: [] as StockRow[], error: null }),
-    [sheetLoc],
+      !sheetSel
+        ? Promise.resolve({ data: [] as StockRow[], error: null })
+        : !isPlace
+          ? supabase
+              .from(T.stock)
+              .select('*, products(nev, mertekegyseg, cikkszam, termek_csomagolasok(nev, mennyiseg))')
+              .eq('location_id', sheetId)
+              .order('product_id')
+              .returns<StockRow[]>()
+          // Felhasználási helyen nincs nyilvántartott készlet: az oda valaha kivett tételek listája,
+          // könyv szerinti mennyiség nélkül (ennek a betegintegrációnál lesz jelentősége)
+          : supabase
+              .from(T.movements)
+              .select('product_id, lot, lejarat, products(nev, mertekegyseg, cikkszam)')
+              .eq('tipus', 'KIVET')
+              .eq('felhasznalasi_hely_id', sheetId)
+              .returns<Pick<StockRow, 'product_id' | 'lot' | 'lejarat' | 'products'>[]>()
+              .then(({ data, error }) => {
+                const seen = new Map<string, StockRow>()
+                for (const m of data ?? []) {
+                  const key = `${m.product_id}|${m.lot ?? ''}|${m.lejarat ?? ''}`
+                  if (!seen.has(key)) seen.set(key, { ...m, location_id: 0, mennyiseg: 0 })
+                }
+                const rows = [...seen.values()].sort((a, b) =>
+                  (a.products?.nev ?? '').localeCompare(b.products?.nev ?? '', 'hu') || (a.lejarat ?? '').localeCompare(b.lejarat ?? ''))
+                return { data: rows, error }
+              }),
+    [sheetSel],
   )
 
   return (
@@ -163,15 +187,23 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
 
       <h3>Leltár ív</h3>
       <div className="filters no-print">
-        <Field label="Lerakat">
-          <select value={sheetLoc} onChange={(e) => setSheetLoc(e.target.value)}>
+        <Field label="Lerakat / felhasználási hely">
+          <select value={sheetSel} onChange={(e) => setSheetSel(e.target.value)}>
             <option value="">— válassz —</option>
-            {locations.map((l) => <option key={l.id} value={l.id}>{l.nev}</option>)}
+            <optgroup label="Lerakatok">
+              {locations.map((l) => <option key={l.id} value={`L:${l.id}`}>{l.nev}</option>)}
+            </optgroup>
+            {!!usagePlaces.data?.length && (
+              <optgroup label="Felhasználási helyek">
+                {usagePlaces.data.map((h) => <option key={h.id} value={`H:${h.id}`}>{h.nev}</option>)}
+              </optgroup>
+            )}
           </select>
         </Field>
         <button disabled={!sheet.data?.length} onClick={printSheet}>Nyomtatás</button>
       </div>
       <Loading loading={sheet.loading} error={sheet.error} />
+      {isPlace && !sheet.loading && !sheet.data?.length && <p className="msg muted">Erre a felhasználási helyre még nem volt kivét.</p>}
       {!!sheet.data?.length && (
         <div className="print-area leltariv">
           <div className="table-wrap">
@@ -180,11 +212,11 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
                 {/* Csak nyomtatásban: az ív fejléce, minden oldal tetején megismétlődik.
                     A felső térköz itt van, mert a böngésző saját fejléce miatt a lapmargó 0. */}
                 <tr className="print-only leltariv__headrow">
-                  <th colSpan={8}>
+                  <th colSpan={cols}>
                     <div className="leltariv__head">
                       <h1>Leltárív</h1>
                       <dl>
-                        <div><dt>Lerakat</dt><dd>{sheetLocName}</dd></div>
+                        <div><dt>{isPlace ? 'Felhasználási hely' : 'Lerakat'}</dt><dd>{sheetLocName}</dd></div>
                         <div><dt>Készült</dt><dd>{printDate}</dd></div>
                         <div><dt>Leltározás napja</dt><dd className="leltariv__blank" /></div>
                       </dl>
@@ -193,7 +225,7 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
                 </tr>
                 <tr>
                   <th className="num leltariv__nr">#</th><th>Termék</th><th>Cikkszám</th><th>LOT</th><th>Lejárat</th>
-                  <th className="num">Könyv szerint</th><th className="count">Számlált</th><th className="count print-only">Eltérés</th>
+                  {!isPlace && <th className="num">Könyv szerint</th>}<th className="count">Számlált</th>{!isPlace && <th className="count print-only">Eltérés</th>}
                 </tr>
               </thead>
               <tbody>
@@ -201,15 +233,18 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
                   <tr key={`${r.product_id}-${r.lot}-${r.lejarat}`}>
                     <td className="num leltariv__nr">{i + 1}</td>
                     <td className="wrap">{r.products?.nev}</td><td>{r.products?.cikkszam ?? ''}</td><td>{r.lot ?? '—'}</td><td>{r.lejarat ?? '—'}</td>
-                    <td className="num">
-                      {fmtNum(r.mennyiseg)} {r.products?.mertekegyseg}
-                      <PackBreakdown qty={r.mennyiseg} base={r.products?.mertekegyseg} packs={r.products?.termek_csomagolasok} />
-                    </td><td className="count"></td><td className="count print-only"></td>
+                    {!isPlace && (
+                      <td className="num">
+                        {fmtNum(r.mennyiseg)} {r.products?.mertekegyseg}
+                        <PackBreakdown qty={r.mennyiseg} base={r.products?.mertekegyseg} packs={r.products?.termek_csomagolasok} />
+                      </td>
+                    )}
+                    <td className="count"></td>{!isPlace && <td className="count print-only"></td>}
                   </tr>
                 ))}
               </tbody>
               {/* Csak nyomtatásban: alsó térköz minden oldal alján */}
-              <tfoot className="print-only"><tr className="leltariv__spacer"><td colSpan={8} /></tr></tfoot>
+              <tfoot className="print-only"><tr className="leltariv__spacer"><td colSpan={cols} /></tr></tfoot>
             </table>
           </div>
           {/* Csak nyomtatásban: aláírások */}

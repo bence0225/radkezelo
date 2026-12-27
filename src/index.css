@@ -535,7 +535,9 @@ tr.is-focus { outline: 2px solid var(--accent); outline-offset: -2px; animation:
   .leltariv { font: 10pt/1.35 system-ui, -apple-system, 'Segoe UI', sans-serif; color: #000; padding: 0 12mm; }
   .leltariv__head { display: block; padding: 12mm 0 5mm; text-align: left; font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 10pt; }
   .leltariv .leltariv__headrow th { border: none; background: #fff !important; padding: 0; }
-  .leltariv .leltariv__spacer td { border: none; height: 12mm; padding: 0; }
+  /* Az oldalanként ismétlődő alsó térköz felső vonala zárja le a táblázatot minden oldal alján
+     (oldaltörésnél a böngésző a lap utolsó sorának alsó vonalát különben a következő oldalra teszi) */
+  .leltariv .leltariv__spacer td { border: none; border-top: 1px solid #000 !important; height: 12mm; padding: 0; }
   tr.print-only { display: table-row; }
   tfoot.print-only { display: table-footer-group; }
   .leltariv__head h1 { margin: 0 0 3mm; font-size: 16pt; }
