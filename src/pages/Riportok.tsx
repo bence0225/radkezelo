@@ -11,6 +11,10 @@ import { productOptions } from '../lib/search'
 import { fmtNum } from '../lib/packaging'
 import { PackBreakdown } from '../components/QuantityField'
 import Leltar from './Leltar'
+import { placeBalance } from '../lib/transfers'
+
+// Leltárív sora; felhasználási helynél a mozgások bontásával
+type SheetRow = StockRow & { kapott?: number; atvett?: number; atadott?: number }
 
 const monthAgo = () => new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10)
 const today = () => new Date().toISOString().slice(0, 10)
@@ -92,7 +96,7 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
   const sheetId = Number(sheetIdStr)
   const isPlace = sheetKind === 'H'
   const sheetLocName = (isPlace ? usagePlaces.data?.find((h) => h.id === sheetId)?.nev : locations.find((l) => l.id === sheetId)?.nev) ?? ''
-  const cols = isPlace ? 6 : 8
+  const cols = isPlace ? 9 : 8
   const [printDate] = useState(() => new Date().toLocaleDateString('hu-HU'))
   // Nyomtatás idejére a lapcím a leltárívé (PDF-mentésnél ez lesz a fájlnév)
   function printSheet() {
@@ -104,32 +108,31 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
   const sheet = useQuery(
     () =>
       !sheetSel
-        ? Promise.resolve({ data: [] as StockRow[], error: null })
+        ? Promise.resolve({ data: [] as SheetRow[], error: null })
         : !isPlace
           ? supabase
               .from(T.stock)
               .select('*, products(nev, mertekegyseg, cikkszam, termek_csomagolasok(nev, mennyiseg))')
               .eq('location_id', sheetId)
               .order('product_id')
-              .returns<StockRow[]>()
-          // Felhasználási helyen nincs nyilvántartott készlet: az oda valaha kivett tételek listája,
-          // könyv szerinti mennyiség nélkül (ennek a betegintegrációnál lesz jelentősége)
-          : supabase
-              .from(T.movements)
-              .select('product_id, lot, lejarat, products(nev, mertekegyseg, cikkszam)')
-              .eq('tipus', 'KIVET')
-              .eq('felhasznalasi_hely_id', sheetId)
-              .returns<Pick<StockRow, 'product_id' | 'lot' | 'lejarat' | 'products'>[]>()
-              .then(({ data, error }) => {
-                const seen = new Map<string, StockRow>()
-                for (const m of data ?? []) {
-                  const key = `${m.product_id}|${m.lot ?? ''}|${m.lejarat ?? ''}`
-                  if (!seen.has(key)) seen.set(key, { ...m, location_id: 0, mennyiseg: 0 })
-                }
-                const rows = [...seen.values()].sort((a, b) =>
-                  (a.products?.nev ?? '').localeCompare(b.products?.nev ?? '', 'hu') || (a.lejarat ?? '').localeCompare(b.lejarat ?? ''))
-                return { data: rows, error }
-              }),
+              .returns<SheetRow[]>()
+          // Felhasználási hely: tételenként a raktárból kapott, a más helyről átvett és a más helyre
+          // átadott mennyiség; a "mennyiseg" itt a nyilvántartás szerinti egyenleg (a felhasználást
+          // a rendszer még nem követi — ez a betegintegrációval jön)
+          : placeBalance(sheetId).then(async ({ data, error }) => {
+              if (error || !data.length) return { data: [] as SheetRow[], error }
+              const ids = [...new Set(data.map((b) => b.product_id))]
+              const prods = await supabase.from(T.products)
+                .select('id, nev, mertekegyseg, cikkszam, termek_csomagolasok(nev, mennyiseg)').in('id', ids)
+                .returns<(NonNullable<StockRow['products']> & { id: number })[]>()
+              const byId = new Map((prods.data ?? []).map((p) => [p.id, p]))
+              const rows: SheetRow[] = data.map((b) => ({
+                product_id: b.product_id, location_id: 0, lot: b.lot, lejarat: b.lejarat, mennyiseg: b.egyenleg,
+                kapott: b.kapott, atvett: b.atvett, atadott: b.atadott, products: byId.get(b.product_id) ?? null,
+              })).sort((a, b) =>
+                (a.products?.nev ?? '').localeCompare(b.products?.nev ?? '', 'hu') || (a.lejarat ?? '').localeCompare(b.lejarat ?? ''))
+              return { data: rows, error: prods.error }
+            }),
     [sheetSel],
   )
 
@@ -213,7 +216,8 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
         <button disabled={!sheet.data?.length} onClick={printSheet}>Nyomtatás</button>
       </div>
       <Loading loading={sheet.loading} error={sheet.error} />
-      {isPlace && !sheet.loading && !sheet.data?.length && <p className="msg muted">Erre a felhasználási helyre még nem volt kivét.</p>}
+      {isPlace && !sheet.loading && !sheet.data?.length && <p className="msg muted">Erre a felhasználási helyre még nem került semmi (sem kivéttel, sem átruházással).</p>}
+      {isPlace && !!sheet.data?.length && <p className="msg muted no-print">A nyilvántartás szerinti mennyiség = raktárból kapott + átvett − átadott. A felhasználást a rendszer még nem követi.</p>}
       {!!sheet.data?.length && (
         <div className="print-area leltariv">
           <div className="table-wrap">
@@ -234,21 +238,27 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
                   </th>
                 </tr>
                 <tr>
-                  <th className="num leltariv__nr">#</th><th>Termék</th><th>Cikkszám</th><th>LOT</th><th>Lejárat</th>
-                  {!isPlace && <th className="num">Könyv szerint</th>}<th className="count">Számlált</th>{!isPlace && <th className="count print-only">Eltérés</th>}
+                  <th className="num leltariv__nr">#</th><th>Termék</th>{!isPlace && <th>Cikkszám</th>}<th>LOT</th><th>Lejárat</th>
+                  {isPlace && <><th className="num">Raktárból</th><th className="num">Átvéve</th><th className="num">Átadva</th></>}
+                  <th className="num">{isPlace ? 'Nyilvántartás szerint' : 'Könyv szerint'}</th><th className="count">Számlált</th>{!isPlace && <th className="count print-only">Eltérés</th>}
                 </tr>
               </thead>
               <tbody>
                 {sheet.data.map((r, i) => (
                   <tr key={`${r.product_id}-${r.lot}-${r.lejarat}`}>
                     <td className="num leltariv__nr">{i + 1}</td>
-                    <td className="wrap">{r.products?.nev}</td><td>{r.products?.cikkszam ?? ''}</td><td>{r.lot ?? '—'}</td><td>{r.lejarat ?? '—'}</td>
-                    {!isPlace && (
-                      <td className="num">
-                        {fmtNum(r.mennyiseg)} {r.products?.mertekegyseg}
-                        <PackBreakdown qty={r.mennyiseg} base={r.products?.mertekegyseg} packs={r.products?.termek_csomagolasok} />
-                      </td>
+                    <td className="wrap">{r.products?.nev}</td>{!isPlace && <td>{r.products?.cikkszam ?? ''}</td>}<td>{r.lot ?? '—'}</td><td>{r.lejarat ?? '—'}</td>
+                    {isPlace && (
+                      <>
+                        <td className="num">{r.kapott ? fmtNum(r.kapott) : '—'}</td>
+                        <td className="num">{r.atvett ? `+${fmtNum(r.atvett)}` : '—'}</td>
+                        <td className="num">{r.atadott ? `−${fmtNum(r.atadott)}` : '—'}</td>
+                      </>
                     )}
+                    <td className="num">
+                      {fmtNum(r.mennyiseg)} {r.products?.mertekegyseg}
+                      <PackBreakdown qty={r.mennyiseg} base={r.products?.mertekegyseg} packs={r.products?.termek_csomagolasok} />
+                    </td>
                     <td className="count"></td>{!isPlace && <td className="count print-only"></td>}
                   </tr>
                 ))}

@@ -8,6 +8,7 @@ export const T = {
   packagings: 'termek_csomagolasok',
   usagePlaces: 'felhasznalasi_helyek',
   orderPlaces: 'rendelesi_helyek',
+  transfers: 'atruhazasok',
   stock: 'stock',
   movements: 'stock_movements',
   notifications: 'ertesitesek',

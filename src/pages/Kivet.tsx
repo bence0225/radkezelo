@@ -10,6 +10,7 @@ import { productOptions } from '../lib/search'
 import { QuantityField } from '../components/QuantityField'
 import { breakdown, fmtNum, packagingFields, round3, unitsOf } from '../lib/packaging'
 import { expiryLabel, expiryState } from '../lib/expiry'
+import Atruhazas from './Atruhazas'
 
 export type KiadasMode = 'KIVET' | 'SELEJT'
 
@@ -33,6 +34,8 @@ export default function Kivet({ preset = null }: { preset?: ScrapPreset | null }
   )
 
   const [mode, setMode] = useState<KiadasMode>(preset ? 'SELEJT' : 'KIVET')
+  // Harmadik fül: átruházás felhasználási helyek között (külön űrlap, lásd Atruhazas.tsx)
+  const [atruhaz, setAtruhaz] = useState(false)
   const [locationId, setLocationId] = useState(preset ? String(preset.locationId) : '')
   const [productId, setProductId] = useState(preset ? String(preset.productId) : '')
   const [stockKey, setStockKey] = useState('')
@@ -50,7 +53,7 @@ export default function Kivet({ preset = null }: { preset?: ScrapPreset | null }
   const [seenPresetKey, setSeenPresetKey] = useState(preset?.key ?? null)
   if (preset && preset.key !== seenPresetKey) {
     setSeenPresetKey(preset.key)
-    setMode('SELEJT'); setIndok('Lejárt'); setStatus(null); setQty(''); setUnitName('')
+    setMode('SELEJT'); setAtruhaz(false); setIndok('Lejárt'); setStatus(null); setQty(''); setUnitName('')
     setLocationId(String(preset.locationId)); setProductId(String(preset.productId))
     setStockKey(''); setWanted(preset)
   }
@@ -100,7 +103,7 @@ export default function Kivet({ preset = null }: { preset?: ScrapPreset | null }
   const available = selected ? `${fmtNum(selected.mennyiseg)} ${base}${tetelBontas ? ` (${tetelBontas})` : ''}` : ''
 
   function switchMode(m: KiadasMode) {
-    setMode(m); setStatus(null); setStockKey('')
+    setMode(m); setAtruhaz(false); setStatus(null); setStockKey('')
   }
   function resetItem() {
     setStockKey(''); setWanted(null)
@@ -164,11 +167,13 @@ export default function Kivet({ preset = null }: { preset?: ScrapPreset | null }
 
   return (
     <section>
-      <h2>{mode === 'SELEJT' ? 'Selejtezés' : 'Kivét'}</h2>
+      <h2>{atruhaz ? 'Átruházás' : mode === 'SELEJT' ? 'Selejtezés' : 'Kivét'}</h2>
       <div className="tabs" role="tablist">
-        <button type="button" role="tab" aria-selected={mode === 'KIVET'} className={mode === 'KIVET' ? 'active' : ''} onClick={() => switchMode('KIVET')}>Kivét</button>
-        <button type="button" role="tab" aria-selected={mode === 'SELEJT'} className={mode === 'SELEJT' ? 'active' : ''} onClick={() => switchMode('SELEJT')}>Selejtezés</button>
+        <button type="button" role="tab" aria-selected={!atruhaz && mode === 'KIVET'} className={!atruhaz && mode === 'KIVET' ? 'active' : ''} onClick={() => switchMode('KIVET')}>Kivét</button>
+        <button type="button" role="tab" aria-selected={!atruhaz && mode === 'SELEJT'} className={!atruhaz && mode === 'SELEJT' ? 'active' : ''} onClick={() => switchMode('SELEJT')}>Selejtezés</button>
+        <button type="button" role="tab" aria-selected={atruhaz} className={atruhaz ? 'active' : ''} onClick={() => { setAtruhaz(true); setStatus(null) }}>Átruházás</button>
       </div>
+      {atruhaz ? <Atruhazas /> : (<>
       <Loading loading={products.loading} error={products.error} />
       <form className="card form" onSubmit={submit}>
         <Field label="Lerakat">
@@ -245,6 +250,7 @@ export default function Kivet({ preset = null }: { preset?: ScrapPreset | null }
           {mode === 'SELEJT' ? 'Selejtezés' : 'Kivét'}
         </button>
       </form>
+      </>)}
     </section>
   )
 }

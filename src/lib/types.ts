@@ -181,3 +181,34 @@ export interface AuditItem {
     termek_csomagolasok?: Pick<Packaging, 'nev' | 'mennyiseg'>[] | null
   }) | null
 }
+
+/** Átruházás két felhasználási hely között (a raktár készletét nem érinti). Mennyiség alapegységben. */
+export interface Transfer {
+  id: number
+  product_id: number
+  lot: string | null
+  lejarat: string | null
+  mennyiseg: number
+  honnan_hely_id: number
+  hova_hely_id: number
+  felhasznalo_id: string
+  idopont: string
+  megjegyzes: string | null
+  csomagolas_nev: string | null
+  csomagolas_db: number | null
+  csomagolas_tartalom: number | null
+  products?: Pick<Product, 'nev' | 'mertekegyseg'> | null
+  honnan?: Pick<UsagePlace, 'nev'> | null
+  hova?: Pick<UsagePlace, 'nev'> | null
+}
+
+/** Egy felhasználási hely tételenkénti összesítője (hely_egyenleg függvény). */
+export interface PlaceBalance {
+  product_id: number
+  lot: string | null
+  lejarat: string | null
+  kapott: number   // raktárból kivéttel (javításokkal együtt)
+  atvett: number   // másik helyről átruházással
+  atadott: number  // másik helyre átruházással
+  egyenleg: number
+}

@@ -3,9 +3,9 @@
 
 SZTE Radiológiai Klinika
 
-Az útmutató a raktárkezelő webes felületének mindennapi használatát írja le: bevételezés, kivét, rendelések, selejtezés, leltár, riportok. A végén külön fejezet szól az Admin feladatairól (törzsadatok, jóváhagyások).
+Az útmutató a raktárkezelő webes felületének mindennapi használatát írja le: bevételezés, kivét, átruházás, rendelések, selejtezés, leltár, riportok. A végén külön fejezet szól az Admin feladatairól (törzsadatok, jóváhagyások).
 
-Változat: 2026. december (rendelési helyekkel)
+Változat: 2026. december (átruházással)
 
 ## Tartalom
 
@@ -35,7 +35,8 @@ Az alábbi fejlesztések a klinikai egyeztetés alapján kerültek a rendszerbe.
 - **Leltár (audit)** – lerakatonkénti leltár: számolás a felületen, beküldés, Admin-jóváhagyás; az eltérések korrekcióként a Naplóba kerülnek (8).
 - **Lejárat-figyelés és selejtezés** – kategóriánként beállítható figyelmeztetési idő, „Hamarosan lejár” / „Lejárt” jelölés a Készletben, napi értesítés; új Selejtezés fül kötelező indokkal, a selejt külön oszlopban a statisztikában (2, 6, 10).
 - **Kereső** – minden termékválasztóban és listában gépelve lehet keresni, kis- és nagybetűtől, illetve ékezettől függetlenül (1.5).
-- **Leltárív felhasználási helyekre** – a nyomtatható leltárív felhasználási helyre is kérhető (az oda kiadott tételek listája) (8.3).
+- **Átruházás felhasználási helyek között** – pl. Elektív CT → Titkárság; a raktár készletét nem érinti, mindkét hely leltárívén megjelenik (átadva / átvéve) (5.1).
+- **Leltárív felhasználási helyekre** – a nyomtatható leltárív felhasználási helyre is kérhető: raktárból kapott, átvett, átadott és nyilvántartás szerinti mennyiség tételenként (8.3).
 
 ### Változások a működésben
 
@@ -73,7 +74,7 @@ Felül (telefonon alul) a menü található:
 
 - **Készlet** – mi van most az egyes lerakatokban.
 - **Bevételezés** – beérkező áru rögzítése; a **Rendelések** fül is itt van.
-- **Kivét** – áru kiadása egy felhasználási helyre; a **Selejtezés** fül is itt van.
+- **Kivét** – áru kiadása egy felhasználási helyre; a **Selejtezés** és az **Átruházás** fül is itt van.
 - **Napló** – minden készletmozgás visszakereshetően, javítási lehetőséggel.
 - **Riportok és leltár** – diagram, statisztika, nyomtatható leltárív; a **Leltár** fül is itt van.
 - **Törzsadatok** – csak Adminnak látszik.
@@ -85,7 +86,8 @@ Jobb felül található a **harang** (értesítések) és a világos/sötét té
 | Fogalom | Jelentés |
 |---|---|
 | **Lerakat** | Ahol a készletet tároljuk és nyilvántartjuk (raktár). A készlet mindig lerakatonként értendő. |
-| **Felhasználási hely** | Ahova az árut kiadjuk (pl. CT, MR, titkárság). Itt a rendszer nem tart nyilván készletet, csak azt, hogy mi került oda. |
+| **Felhasználási hely** | Ahova az árut kiadjuk (pl. CT, MR, titkárság). Itt nincs raktári készlet; a rendszer azt tartja nyilván, mi került oda (raktárból kapott + más helyről átvett − más helyre átadott). |
+| **Átruházás** | Áru átadása az egyik felhasználási helyről a másikra (pl. Elektív CT → Titkárság). A raktár készletét nem érinti. |
 | **Rendelési hely** | Ahonnan rendelünk (beszállító, webshop, központi raktár). A rendelésnél választható ki. |
 | **Alapegység** | A termék mértékegysége (pl. db, ml). A készlet mindig alapegységben szerepel. |
 | **Csomagolás** | Nagyobb egység, pl. doboz = 100 db, karton = 10 doboz. Bevételezni és kiadni csomagolásban is lehet; a rendszer átszámolja. |
@@ -175,6 +177,18 @@ Rendelést csak addig lehet törölni, amíg semmi nem érkezett rá; utána le 
 
 Lejárt tételt nem lehet kiadni; azt selejtezni kell.
 
+### 5.1 Átruházás felhasználási helyek között
+
+Ha egy felhasználási helyről viszünk át árut egy másikra (pl. az Elektív CT-ből a Titkárságra), azt **átruházásként** kell rögzíteni. A raktár készlete nem változik, de mindkét hely nyilvántartásában és leltárívén megjelenik: a kiinduló helynél „Átadva”, a célhelynél „Átvéve”.
+
+1. Menü: **Kivét** → **Átruházás** fül.
+2. Válaszd ki, **honnan** (kiinduló felhasználási hely) és **hova** (cél felhasználási hely) kerül az áru.
+3. Válaszd ki a **terméket** – a lista csak azokat mutatja, amik a kiinduló helyre már odakerültek – és a **tételt** (LOT / lejárat). A tétel mellett látszik, mennyi van ott nyilvántartva.
+4. Add meg a **mennyiséget** (csomagolásban is lehet), és ha kell, írj megjegyzést (pl. ki vette át).
+5. Kattints az **Átruházás** gombra, és erősítsd meg.
+
+A rögzített átruházások a fül alján, a **Legutóbbi átruházások** listában látszanak (ki, mikor, mit, honnan hova). Többet nem lehet átadni, mint amennyi a kiinduló helyen nyilvántartva van. Átruházást nem lehet törölni: tévedés esetén rögzíts egy visszairányú átruházást.
+
 ## 6. Selejtezés
 
 Lejárt, sérült vagy más okból használhatatlan áru kivezetése a készletből.
@@ -230,7 +244,7 @@ Egy lerakatban egyszerre csak egy nyitott leltár lehet. A még be nem küldött
 
 ### 8.3 Papíros leltárív
 
-Ha papíron számoltok: **Riportok** fül → **Leltár ív** → válaszd ki a lerakatot vagy felhasználási helyet → **Nyomtatás**. Az íven szerepel a könyv szerinti mennyiség, egy üres „Számlált” oszlop és az aláírás-mezők. Felhasználási helynél az oda kiadott tételek listája jelenik meg, könyv szerinti mennyiség nélkül.
+Ha papíron számoltok: **Riportok** fül → **Leltár ív** → válaszd ki a lerakatot vagy felhasználási helyet → **Nyomtatás**. Az íven szerepel a könyv szerinti mennyiség, egy üres „Számlált” oszlop és az aláírás-mezők. Felhasználási helynél tételenként látszik, mennyi jött a raktárból, mennyit vettek át más helyről, mennyit adtak át más helyre, és ezekből a nyilvántartás szerinti mennyiség. (A tényleges felhasználást a rendszer még nem követi; ez a betegintegrációval jön.)
 
 ## 9. Riportok
 
@@ -294,5 +308,7 @@ A **Törzsadatok** menü csak Adminnak látszik. Fülei:
 | Nem látom a 0 készletű terméket | Felhasználóként a kifogyott tételek rejtve vannak; az Admin látja őket. |
 | Rossz mennyiséget rögzítettem | Napló → a sor **Javítás** gombja, majd rögzítsd újra helyesen. |
 | Lejárt tételt nem tudok kiadni | Lejárt áru nem adható ki; selejtezd (6. fejezet). |
+| Rossz helyre ruháztam át | Átruházást nem lehet törölni: rögzíts egy visszairányú átruházást (a célhelyről vissza a kiinduló helyre). |
+| „Nincs elég a kiinduló helyen” | A kiinduló helyen nyilvántartva ennél kevesebb van ebből a tételből. Ellenőrizd a tételt (LOT / lejárat), vagy előbb vigyél oda Kivéttel a raktárból. |
 | „Lezárt rendelésre nem lehet bevételezni” | Kérd az Admint, hogy nyissa újra a rendelést. |
 | „Ezen a lerakaton már van egy nyitott leltár” | Előbb azt kell befejezni (beküldeni és jóváhagyatni) vagy törölni. |

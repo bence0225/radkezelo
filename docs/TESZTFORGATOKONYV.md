@@ -10,11 +10,11 @@ Teszt dátuma: ……………………   Tesztelő(k): ……………………
 - Minden sornál hajtsd végre a lépéseket, majd hasonlítsd össze az eredményt az „Elvárt eredmény” oszloppal. Az „OK / Hiba” oszlopba írj OK-t vagy HIBA-t; hiba esetén a Megjegyzésbe a pontos hibaüzenetet (vagy képernyőkép nevét).
 - A sorrend számít: a későbbi fejezetek a korábban felvett teszt adatokra épülnek. Egy fejezeten belül is sorban haladj.
 - Két fiók kell: egy Admin és egy Felhasználó (Felhasználó szerepkör, csak a TESZT lerakathoz rendelve; a fiókot a Supabase Authentication felületén kell létrehozni, a szerepkört és a lerakatot a 2. fejezetben állítod be). Ahol a lépés szerepkört ír, azzal a fiókkal jelentkezz be. Érdemes két böngészőben (vagy egy privát ablakban) párhuzamosan belépni.
-- A napló (készletmozgások) nem törölhető. A teszt után a TESZT készletet leltárral vagy javítással lehet nullázni, a TESZT terméket pedig inaktiválni (12. fejezet).
+- A napló (készletmozgások) nem törölhető. A teszt után a TESZT készletet leltárral vagy javítással lehet nullázni, a TESZT terméket pedig inaktiválni (13. fejezet).
 
 ## Teszt adatok (az 1–2. fejezetben jönnek létre)
 
-- Lerakat: „TESZT raktár”. Felhasználási hely: „TESZT hely”. Rendelési hely: „TESZT beszállító”.
+- Lerakat: „TESZT raktár”. Felhasználási helyek: „TESZT hely” és „TESZT hely 2”. Rendelési hely: „TESZT beszállító”.
 - Kategória: „TESZT kontraszt” – LOT kötelező, lejárat kötelező, lejárati figyelmeztetés 30 nap.
 - Kategória: „TESZT eszköz” – se LOT, se lejárat nem kötelező.
 - Termék A: „TESZT kontrasztanyag” (TESZT kontraszt, mértékegység ml, minimum 100, csomagolás: doboz = 50 ml, karton = 10 doboz = 500 ml).
@@ -38,7 +38,7 @@ Minden lépés Admin fiókkal.
 | # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
 |---|---|---|:---:|---|
 | 2.1 | Lerakatok fül: vegyél fel „TESZT raktár” lerakatot. | Megjelenik a listában, aktív. | ☐ | |
-| 2.2 | Felhasználási helyek fül: vegyél fel „TESZT hely”-et. | Megjelenik a listában. | ☐ | |
+| 2.2 | Felhasználási helyek fül: vegyél fel „TESZT hely”-et és „TESZT hely 2”-t. | Mindkettő megjelenik a listában. | ☐ | |
 | 2.3 | Rendelési helyek fül: vegyél fel „TESZT beszállító”-t, és egy „TESZT régi beszállító”-t, amit utána inaktívra állítasz. | Mindkettő megjelenik a listában; a második „Aktív: nem”. | ☐ | |
 | 2.4 | Kategóriák fül: vegyél fel „TESZT kontraszt” kategóriát (LOT és lejárat kötelező, figyelmeztetés 30 nap), és „TESZT eszköz” kategóriát (semmi nem kötelező). | Mindkettő megjelenik a beállított értékekkel. | ☐ | |
 | 2.5 | Termékek fül: vegyél fel „TESZT kontrasztanyag” terméket (ml, minimum 100). Csomagolási szintek: doboz = 50 ml, karton = 10 doboz (a tartalom kisebb szinthez képest is megadható). Szokásos beérkezés: karton. | Mentés sikeres; a karton alapegységben 500 ml-ként mentődik, a szintek a terméknél látszanak. | ☐ | |
@@ -57,7 +57,7 @@ Alapértelmezés szerint Felhasználó fiókkal, a TESZT raktárba.
 | 3.1 | Bevételezés: válaszd a „TESZT kontrasztanyag”-ot LOT és lejárat nélkül, mentsd. | Nem engedi: hibaüzenet, hogy ennél a kategóriánál a LOT (illetve a lejárat) kötelező. | ☐ | |
 | 3.2 | Termék: TESZT kontrasztanyag. Nézd meg az egység-választót. | Alapból a „karton” van kiválasztva (szokásos beérkezés); választható a ml és a doboz is. | ☐ | |
 | 3.3 | Vegyél be 2 kartont, LOT: „L1”, lejárat: ma + 1 év. | Siker; a felület kiírja, hogy ez 1000 ml. A Készletben 1000 ml jelenik meg, „2 karton” bontással. | ☐ | |
-| 3.4 | Vegyél be ugyanebből 1 dobozt, LOT: „L2”, lejárat: ma + 10 nap. | Siker; a Készletben külön sorban 50 ml, L2. (Ez a tétel lejárat közelinek számít – lásd 7. és 8. fejezet.) | ☐ | |
+| 3.4 | Vegyél be ugyanebből 1 dobozt, LOT: „L2”, lejárat: ma + 10 nap. | Siker; a Készletben külön sorban 50 ml, L2. (Ez a tétel lejárat közelinek számít – lásd 8. és 9. fejezet.) | ☐ | |
 | 3.5 | Vegyél be „TESZT kesztyű”-t: 1 doboz (LOT és lejárat nélkül). | Siker, mert ennél a kategóriánál nem kötelező; a Készletben 100 db. | ☐ | |
 | 3.6 | Termékválasztóban keress gépeléssel („kesz”, „kontr”). | A lista szűkül, a találat kiválasztható billentyűzettel (nyilak + Enter) is. | ☐ | |
 | 3.7 | Próbálj 0 mennyiséget bevételezni: egyszer alapegységben (ml), egyszer kartonban, egyszer dobozban. | Mindháromszor magyar hibaüzenet: „A mennyiségnek 0-nál nagyobbnak kell lennie.” Nem kerül sor a Naplóba, és értesítés sem jön. (Nyers angol adatbázishiba nem jelenhet meg.) | ☐ | |
@@ -91,13 +91,13 @@ Felhasználó fiókkal, a TESZT raktárból.
 |---|---|---|:---:|---|
 | 5.1 | Kivét: TESZT kesztyű, felhasználási hely nélkül. | Nem engedi: a felhasználási hely kötelező. | ☐ | |
 | 5.2 | Vegyél ki 30 db kesztyűt a „TESZT hely”-re. | Siker; a készlet ennyivel csökken. | ☐ | |
-| 5.3 | Vegyél ki kesztyűt doboz egységben (1 doboz). | Siker; 100 db-bal csökken a készlet. | ☐ | |
+| 5.3 | Vegyél ki kesztyűt doboz egységben (1 doboz) szintén a „TESZT hely”-re. | Siker; 100 db-bal csökken a készlet. | ☐ | |
 | 5.4 | Próbálj több kesztyűt kivenni, mint amennyi a készleten van. | Nem engedi: a készlet nem mehet negatívba, hibaüzenet jelenik meg. | ☐ | |
 | 5.5 | TESZT kontrasztanyag: nézd meg a „Tétel (LOT / lejárat)” választót. | Látszanak a tételek LOT és lejárat szerint, a mennyiséggel együtt. | ☐ | |
-| 5.6 | (Ha van lejárt tétel – lásd 8.4) próbáld a lejárt tételt kiválasztani. | A lejárt tétel nem választható kivételhez (csak selejtezéshez). | ☐ | |
+| 5.6 | (Ha van lejárt tétel – lásd 9.4) próbáld a lejárt tételt kiválasztani. | A lejárt tétel nem választható kivételhez (csak selejtezéshez). | ☐ | |
 | 5.7 | Vegyél ki 100 ml-t az L1 tételből. | Siker; az L1 tétel 900 ml. | ☐ | |
 | 5.8 | Próbálj 0 mennyiséget kivenni (alapegységben és csomagolásban is). | Magyar hibaüzenet: „A mennyiségnek 0-nál nagyobbnak kell lennie.” | ☐ | |
-| 5.9 | (Lejárt tétel kell hozzá – lásd 8.4.) Készlet → a lejárt tételnél „Selejtezés” → a Selejtezés fülön átváltás a „Kivét” fülre. | A lejárt tétel NEM marad kiválasztva: a választó a legkorábban lejáró, még jó tételre ugrik (vagy jelzi, hogy csak lejárt tétel van). A lejárt tételt Kivéttel semmilyen úton nem lehet lekönyvelni. | ☐ | |
+| 5.9 | (Lejárt tétel kell hozzá – lásd 9.4.) Készlet → a lejárt tételnél „Selejtezés” → a Selejtezés fülön átváltás a „Kivét” fülre. | A lejárt tétel NEM marad kiválasztva: a választó a legkorábban lejáró, még jó tételre ugrik (vagy jelzi, hogy csak lejárt tétel van). A lejárt tételt Kivéttel semmilyen úton nem lehet lekönyvelni. | ☐ | |
 
 ## 6. Selejtezés (Kivét → Selejtezés fül)
 
@@ -110,81 +110,98 @@ Felhasználó fiókkal, a TESZT raktárból.
 | 6.5 | Riportok → Időszakos statisztika: nézd meg a TESZT kontrasztanyagot. | A „Selejtezett” oszlopban megjelenik az 50 ml. | ☐ | |
 | 6.6 | Vegyél ki 10 ml kontrasztanyagot, majd a Naplóban javítsd (Javítás). Nézd meg újra a statisztikát. | A visszavont 10 ml NEM számít felhasználásnak: a „Felhasznált” érték nem nő (pl. 110 ml marad, nem 120 ml). | ☐ | |
 
-## 7. Készlet oldal
+## 7. Átruházás felhasználási helyek között (Kivét → Átruházás fül)
+
+Előfeltétel: az 5. fejezetben a „TESZT hely”-re kivett kesztyű és kontrasztanyag. Felhasználó fiókkal.
 
 | # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
 |---|---|---|:---:|---|
-| 7.1 | Admin: Készlet, TESZT raktár. | Minden TESZT tétel látszik termék, LOT, lejárat szerint; csomagolási bontással (pl. „1 karton + 4 doboz”). | ☐ | |
-| 7.2 | Keresés: írd be „kontr”. | Csak a kontrasztanyag sorai maradnak. | ☐ | |
-| 7.3 | Vigyél egy terméket a minimum alá vagy pontosan a minimumra (pl. kesztyű: vegyél ki annyit, hogy 20 db maradjon). | A sor pirossal jelölt (minimum elérve). | ☐ | |
-| 7.4 | Admin: nézd meg a 0 készletű sort (pl. L2, kiselejtezve). | Az Admin látja a 0-s sort (pirossal). | ☐ | |
-| 7.5 | Felhasználó: Készlet, ugyanez. | A Felhasználó NEM látja a 0 készletű sorokat, csak a meglévő tételeket. | ☐ | |
-| 7.6 | Nézd meg a lejárati jelöléseket (lejárat ma + 10 nap; illetve ha van, lejárt tétel). | „Hamarosan lejár” (figyelmeztetési időn belül) és „Lejárt” jelölés látszik; lejárat nélküli tételnél nincs jelölés. | ☐ | |
+| 7.1 | Kivét → Átruházás fül. Honnan: „TESZT hely”. | A termékválasztóban csak az oda került termékek (kesztyű, kontrasztanyag) jelennek meg; a tételnél látszik, mennyi van ott nyilvántartva („itt: … db”). | ☐ | |
+| 7.2 | Nézd meg a „Hova” listát. | A kiinduló hely („TESZT hely”) és az inaktív helyek nem választhatók. | ☐ | |
+| 7.3 | Honnan: olyan felhasználási hely, ahova még semmi nem került. | Figyelmeztetés: nincs mit átadni; a termékválasztó üres. | ☐ | |
+| 7.4 | Ruházz át 30 db kesztyűt: TESZT hely → TESZT hely 2, megjegyzés „Teszt átruházás”. | Megerősítést kér (mennyiség, honnan → hova), majd siker. A „Legutóbbi átruházások” listában megjelenik időponttal, termékkel, LOT-tal, mennyiséggel, honnan → hova, ki végezte, megjegyzéssel. | ☐ | |
+| 7.5 | Ruházz át 1 doboz kesztyűt csomagolás egységben. | Siker; a listában 100 db és „1 doboz” látszik. | ☐ | |
+| 7.6 | Próbálj több kontrasztanyagot átruházni, mint amennyi a TESZT hely-en nyilvántartva van. | Nem engedi: „…csak … van nyilvántartva”. | ☐ | |
+| 7.7 | Próbálj 0 mennyiséget átruházni. | Magyar hibaüzenet: „A mennyiségnek 0-nál nagyobbnak kell lennie.” | ☐ | |
+| 7.8 | Nézd meg a TESZT raktár Készletét. | Az átruházás a raktár készletét NEM változtatja meg. | ☐ | |
+| 7.9 | Riportok → Leltár ív: „TESZT hely”, majd „TESZT hely 2”. | TESZT hely: a kesztyűnél „Átadva −130” (30 + 100), a nyilvántartás szerinti mennyiség ennyivel kevesebb. TESZT hely 2: „Átvéve +130”, nyilvántartás szerint 130 db. | ☐ | |
+| 7.10 | Visszairányú átruházás: 30 db kesztyű TESZT hely 2 → TESZT hely. | Siker; mindkét hely leltárívén frissül az Átvéve / Átadva és a nyilvántartás szerinti mennyiség. | ☐ | |
 
-## 8. Értesítések (harang ikon, e-mail)
+## 8. Készlet oldal
+
+| # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
+|---|---|---|:---:|---|
+| 8.1 | Admin: Készlet, TESZT raktár. | Minden TESZT tétel látszik termék, LOT, lejárat szerint; csomagolási bontással (pl. „1 karton + 4 doboz”). | ☐ | |
+| 8.2 | Keresés: írd be „kontr”. | Csak a kontrasztanyag sorai maradnak. | ☐ | |
+| 8.3 | Vigyél egy terméket a minimum alá vagy pontosan a minimumra (pl. kesztyű: vegyél ki annyit, hogy 20 db maradjon). | A sor pirossal jelölt (minimum elérve). | ☐ | |
+| 8.4 | Admin: nézd meg a 0 készletű sort (pl. L2, kiselejtezve). | Az Admin látja a 0-s sort (pirossal). | ☐ | |
+| 8.5 | Felhasználó: Készlet, ugyanez. | A Felhasználó NEM látja a 0 készletű sorokat, csak a meglévő tételeket. | ☐ | |
+| 8.6 | Nézd meg a lejárati jelöléseket (lejárat ma + 10 nap; illetve ha van, lejárt tétel). | „Hamarosan lejár” (figyelmeztetési időn belül) és „Lejárt” jelölés látszik; lejárat nélküli tételnél nincs jelölés. | ☐ | |
+
+## 9. Értesítések (harang ikon, e-mail)
 
 Az értesítést az érintett lerakathoz tartozó felhasználók kapják. Az e-mail csak akkor megy ki, ha az e-mail küldés be van állítva.
 
 | # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
 |---|---|---|:---:|---|
-| 8.1 | Kesztyű: vegyél ki annyit, hogy a minimumra (20 db) vagy alá kerüljön. | A harangon új értesítés: alacsony készlet. (Ha be van állítva, e-mail is érkezik.) | ☐ | |
-| 8.2 | Vegyél ki minden maradék kesztyűt (0 db). | Új értesítés: elfogyott. | ☐ | |
-| 8.3 | Kattints a harangra, majd „Mind olvasott”. | Az értesítések olvasottak lesznek, a számláló eltűnik. | ☐ | |
-| 8.4 | Lejárat: a lejárat-ellenőrzés naponta egyszer fut (reggel). Másnap reggel nézd meg az L2/L3 tételre vonatkozó értesítést. Gyorsabb teszthez vegyél be egy tételt tegnapi lejárattal. | A figyelmeztetési időn belüli tételre „hamarosan lejár”, a lejárt tételre „lejárt” értesítés érkezik. | ☐ | |
-| 8.5 | Nyitott ablaknál, a másik böngészőben végezz el egy kivételt, ami értesítést vált ki. | Az értesítés frissítés nélkül megjelenik a harangon (élő frissítés). | ☐ | |
+| 9.1 | Kesztyű: vegyél ki annyit, hogy a minimumra (20 db) vagy alá kerüljön. | A harangon új értesítés: alacsony készlet. (Ha be van állítva, e-mail is érkezik.) | ☐ | |
+| 9.2 | Vegyél ki minden maradék kesztyűt (0 db). | Új értesítés: elfogyott. | ☐ | |
+| 9.3 | Kattints a harangra, majd „Mind olvasott”. | Az értesítések olvasottak lesznek, a számláló eltűnik. | ☐ | |
+| 9.4 | Lejárat: a lejárat-ellenőrzés naponta egyszer fut (reggel). Másnap reggel nézd meg az L2/L3 tételre vonatkozó értesítést. Gyorsabb teszthez vegyél be egy tételt tegnapi lejárattal. | A figyelmeztetési időn belüli tételre „hamarosan lejár”, a lejárt tételre „lejárt” értesítés érkezik. | ☐ | |
+| 9.5 | Nyitott ablaknál, a másik böngészőben végezz el egy kivételt, ami értesítést vált ki. | Az értesítés frissítés nélkül megjelenik a harangon (élő frissítés). | ☐ | |
 
-## 9. Napló és javítás
-
-| # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
-|---|---|---|:---:|---|
-| 9.1 | Napló: szűrés termékre (TESZT kontrasztanyag), lerakatra, időszakra. | Csak a megfelelő sorok látszanak, típus szerint (BEVET, KIVET, SELEJT, JAVITAS, LELTAR). | ☐ | |
-| 9.2 | Szűrés felhasználóra és felhasználási helyre. | Helyes szűrés. | ☐ | |
-| 9.3 | A sorokon nézd meg a csomagolást. | Ahol csomagolásban vettek be vagy ki, ott a csomagolás (pl. 2 karton) is látszik. | ☐ | |
-| 9.4 | Javítás egy kivétel soron (Javítás gomb). | Megerősítést kér; új, ellentétes előjelű JAVITAS sor jön létre, az eredeti sor változatlan marad, és „javítva” jelölést kap. A készlet visszaáll. | ☐ | |
-| 9.5 | Próbáld ugyanazt a sort még egyszer javítani. | Nem lehetséges (már javítva). | ☐ | |
-| 9.6 | Olyan bevételezés javítása, amelynek a mennyiségét már részben kivették. | Nem engedi, mert a készlet negatívba menne. | ☐ | |
-
-## 10. Riportok és leltárív
+## 10. Napló és javítás
 
 | # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
 |---|---|---|:---:|---|
-| 10.1 | Készletmozgás diagram: TESZT kontrasztanyag + TESZT raktár. | A diagram a mozgásokat időrendben mutatja. | ☐ | |
-| 10.2 | Időszakos statisztika: időszak = mai nap, lerakat = TESZT raktár. | A teszt termékek felhasznált és selejtezett mennyisége helyes; felhasználási helyre szűrve csak az oda kivett mennyiség látszik. A Javítással visszavont kivét és selejt nem számít bele. | ☐ | |
-| 10.3 | Leltár ív: válaszd a „TESZT raktár”-at (Lerakatok csoport). | A tételek listája könyv szerinti mennyiséggel és csomagolási bontással. | ☐ | |
-| 10.4 | Nyomtatás (vagy mentés PDF-be) – lehetőleg olyan lerakattal, ahol a lista több oldalas. | Minden oldal tetején fejléc (Leltárív, lerakat, dátum) és oszlopfejléc; minden oldal alján a táblázat alja le van zárva; a végén aláírás-mezők. Menü, gombok nem látszanak. | ☐ | |
-| 10.5 | Leltár ív: válaszd a „TESZT hely”-et (Felhasználási helyek csoport). | Az oda kivett tételek listája; nincs „Könyv szerint” és „Eltérés” oszlop, csak üres „Számlált”. A fejlécben „Felhasználási hely” szerepel. | ☐ | |
-| 10.6 | Leltár ív: olyan felhasználási hely, ahova még nem volt kivét. | „Erre a felhasználási helyre még nem volt kivét.” üzenet. | ☐ | |
+| 10.1 | Napló: szűrés termékre (TESZT kontrasztanyag), lerakatra, időszakra. | Csak a megfelelő sorok látszanak, típus szerint (BEVET, KIVET, SELEJT, JAVITAS, LELTAR). | ☐ | |
+| 10.2 | Szűrés felhasználóra és felhasználási helyre. | Helyes szűrés. | ☐ | |
+| 10.3 | A sorokon nézd meg a csomagolást. | Ahol csomagolásban vettek be vagy ki, ott a csomagolás (pl. 2 karton) is látszik. | ☐ | |
+| 10.4 | Javítás egy kivétel soron (Javítás gomb). | Megerősítést kér; új, ellentétes előjelű JAVITAS sor jön létre, az eredeti sor változatlan marad, és „javítva” jelölést kap. A készlet visszaáll. | ☐ | |
+| 10.5 | Próbáld ugyanazt a sort még egyszer javítani. | Nem lehetséges (már javítva). | ☐ | |
+| 10.6 | Olyan bevételezés javítása, amelynek a mennyiségét már részben kivették. | Nem engedi, mert a készlet negatívba menne. | ☐ | |
 
-## 11. Leltár / audit (Riportok → Leltár fül)
+## 11. Riportok és leltárív
+
+| # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
+|---|---|---|:---:|---|
+| 11.1 | Készletmozgás diagram: TESZT kontrasztanyag + TESZT raktár. | A diagram a mozgásokat időrendben mutatja. | ☐ | |
+| 11.2 | Időszakos statisztika: időszak = mai nap, lerakat = TESZT raktár. | A teszt termékek felhasznált és selejtezett mennyisége helyes; felhasználási helyre szűrve csak az oda kivett mennyiség látszik. A Javítással visszavont kivét és selejt nem számít bele. | ☐ | |
+| 11.3 | Leltár ív: válaszd a „TESZT raktár”-at (Lerakatok csoport). | A tételek listája könyv szerinti mennyiséggel és csomagolási bontással. | ☐ | |
+| 11.4 | Nyomtatás (vagy mentés PDF-be) – lehetőleg olyan lerakattal, ahol a lista több oldalas. | Minden oldal tetején fejléc (Leltárív, lerakat, dátum) és oszlopfejléc; minden oldal alján a táblázat alja le van zárva; a végén aláírás-mezők. Menü, gombok nem látszanak. | ☐ | |
+| 11.5 | Leltár ív: válaszd a „TESZT hely”-et (Felhasználási helyek csoport). | Tételenként: Raktárból (kivét), Átvéve, Átadva, Nyilvántartás szerint (= raktárból + átvéve − átadva) és üres „Számlált” oszlop. A 7. fejezet átruházásai itt „Átadva”, a „TESZT hely 2” ívén „Átvéve” sorként látszanak. A fejlécben „Felhasználási hely” szerepel. | ☐ | |
+| 11.6 | Leltár ív: olyan felhasználási hely, ahova még nem volt kivét. | „Erre a felhasználási helyre még nem került semmi (sem kivéttel, sem átruházással).” üzenet. | ☐ | |
+
+## 12. Leltár / audit (Riportok → Leltár fül)
 
 Előfeltétel: a TESZT raktárban van készlet (pl. kontrasztanyag L1, L3).
 
 | # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
 |---|---|---|:---:|---|
-| 11.1 | Felhasználó: válaszd a TESZT raktárt, „Leltár indítása”, erősítsd meg. | Megnyílik a leltár „Számolás folyamatban” állapotban; minden 0-nál nagyobb készletű tétel szerepel a könyv szerinti mennyiséggel. | ☐ | |
-| 11.2 | Felhasználó: próbálj ugyanarra a lerakatra még egy leltárt indítani (vissza a listához). | Nem engedi: már van egy nyitott leltár. | ☐ | |
-| 11.3 | Az első tételnél kattints „= könyv”. | A számolt érték = könyv szerinti, mentve (✓), eltérés: ✓. | ☐ | |
-| 11.4 | A második tételnél írj be kevesebbet (pl. 10-zel kevesebbet), és nyomj Entert. | Mentve; a sor piros, az eltérés negatív. A fókusz a következő mezőre ugrik. | ☐ | |
-| 11.5 | Ha van harmadik tétel, írj be többet. | A sor sárga, az eltérés pozitív. A fejlécben „x hiány, y többlet”. | ☐ | |
-| 11.6 | Próbálj negatív számot beírni. | Nem menti, hibaüzenet. | ☐ | |
-| 11.7 | Hagyj egy tételt üresen, és próbáld beküldeni. | A „Beküldés jóváhagyásra” gomb inaktív, amíg nincs minden tétel megszámolva. | ☐ | |
-| 11.8 | Leltár közben (másik ablakban) végezz egy kivételt a TESZT raktárból, majd frissítsd a leltárt. | Figyelmeztetés: a leltár indítása óta mozgás történt ezen a lerakaton. | ☐ | |
-| 11.9 | Számold meg az összes tételt, és küldd be. | „Jóváhagyásra vár” állapot; a számolt értékek már nem szerkeszthetők. | ☐ | |
-| 11.10 | Felhasználó: nézd meg a beküldött leltárt. | Nincs Jóváhagyás gomb; üzenet: Admin jóváhagyására vár. | ☐ | |
-| 11.11 | Admin: nyisd meg, és kattints „Visszaküldés javításra”. | Újra „Számolás folyamatban”, a számok szerkeszthetők. | ☐ | |
-| 11.12 | Felhasználó: küldd be újra. Admin: Jóváhagyás. | A megerősítés kiírja az eltérések számát. Utána „Jóváhagyva”; az üzenet szerint n korrekció került a naplóba. | ☐ | |
-| 11.13 | Nézd meg a Készletet és a Naplót. | A készlet a számolt értékekre állt; a Naplóban LELTAR típusú sorok „Leltár #… eltérés (könyv: x, számolt: y)” megjegyzéssel. | ☐ | |
-| 11.14 | Leltár lista. | A leltár „Jóváhagyva”, ki indította / küldte be / hagyta jóvá és mikor; megszámolva x / x; eltérés. | ☐ | |
-| 11.15 | Felhasználó: indíts egy új leltárt, majd töröld („Leltár törlése”). | Megerősítés után eltűnik a listából. Beküldött leltárt nem lehet törölni. | ☐ | |
+| 12.1 | Felhasználó: válaszd a TESZT raktárt, „Leltár indítása”, erősítsd meg. | Megnyílik a leltár „Számolás folyamatban” állapotban; minden 0-nál nagyobb készletű tétel szerepel a könyv szerinti mennyiséggel. | ☐ | |
+| 12.2 | Felhasználó: próbálj ugyanarra a lerakatra még egy leltárt indítani (vissza a listához). | Nem engedi: már van egy nyitott leltár. | ☐ | |
+| 12.3 | Az első tételnél kattints „= könyv”. | A számolt érték = könyv szerinti, mentve (✓), eltérés: ✓. | ☐ | |
+| 12.4 | A második tételnél írj be kevesebbet (pl. 10-zel kevesebbet), és nyomj Entert. | Mentve; a sor piros, az eltérés negatív. A fókusz a következő mezőre ugrik. | ☐ | |
+| 12.5 | Ha van harmadik tétel, írj be többet. | A sor sárga, az eltérés pozitív. A fejlécben „x hiány, y többlet”. | ☐ | |
+| 12.6 | Próbálj negatív számot beírni. | Nem menti, hibaüzenet. | ☐ | |
+| 12.7 | Hagyj egy tételt üresen, és próbáld beküldeni. | A „Beküldés jóváhagyásra” gomb inaktív, amíg nincs minden tétel megszámolva. | ☐ | |
+| 12.8 | Leltár közben (másik ablakban) végezz egy kivételt a TESZT raktárból, majd frissítsd a leltárt. | Figyelmeztetés: a leltár indítása óta mozgás történt ezen a lerakaton. | ☐ | |
+| 12.9 | Számold meg az összes tételt, és küldd be. | „Jóváhagyásra vár” állapot; a számolt értékek már nem szerkeszthetők. | ☐ | |
+| 12.10 | Felhasználó: nézd meg a beküldött leltárt. | Nincs Jóváhagyás gomb; üzenet: Admin jóváhagyására vár. | ☐ | |
+| 12.11 | Admin: nyisd meg, és kattints „Visszaküldés javításra”. | Újra „Számolás folyamatban”, a számok szerkeszthetők. | ☐ | |
+| 12.12 | Felhasználó: küldd be újra. Admin: Jóváhagyás. | A megerősítés kiírja az eltérések számát. Utána „Jóváhagyva”; az üzenet szerint n korrekció került a naplóba. | ☐ | |
+| 12.13 | Nézd meg a Készletet és a Naplót. | A készlet a számolt értékekre állt; a Naplóban LELTAR típusú sorok „Leltár #… eltérés (könyv: x, számolt: y)” megjegyzéssel. | ☐ | |
+| 12.14 | Leltár lista. | A leltár „Jóváhagyva”, ki indította / küldte be / hagyta jóvá és mikor; megszámolva x / x; eltérés. | ☐ | |
+| 12.15 | Felhasználó: indíts egy új leltárt, majd töröld („Leltár törlése”). | Megerősítés után eltűnik a listából. Beküldött leltárt nem lehet törölni. | ☐ | |
 
-## 12. Általános / felület
+## 13. Általános / felület
 
 | # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
 |---|---|---|:---:|---|
-| 12.1 | Kapcsolj sötét módra (téma kapcsoló), nézz végig pár oldalt. | Minden olvasható; a nyomtatás sötét módban is fehér hátterű. | ☐ | |
-| 12.2 | Nyisd meg az oldalt telefonon / keskeny ablakban. | A menü és a táblázatok használhatók (görgethetők vagy kártyás nézet). | ☐ | |
-| 12.3 | Tetszőleges lenyíló listában keress (termék, lerakat). | A keresés mindenhol ékezet- és kisbetű-független. | ☐ | |
-| 12.4 | Teszt vége – takarítás: a TESZT készletet nullázd leltárral, a TESZT termékeket és helyeket inaktiváld vagy töröld (ha engedi). | A TESZT adatok nem zavarják az éles használatot (Felhasználóknál nem látszanak). | ☐ | |
+| 13.1 | Kapcsolj sötét módra (téma kapcsoló), nézz végig pár oldalt. | Minden olvasható; a nyomtatás sötét módban is fehér hátterű. | ☐ | |
+| 13.2 | Nyisd meg az oldalt telefonon / keskeny ablakban. | A menü és a táblázatok használhatók (görgethetők vagy kártyás nézet). | ☐ | |
+| 13.3 | Tetszőleges lenyíló listában keress (termék, lerakat). | A keresés mindenhol ékezet- és kisbetű-független. | ☐ | |
+| 13.4 | Teszt vége – takarítás: a TESZT készletet nullázd leltárral, a TESZT termékeket és helyeket inaktiváld vagy töröld (ha engedi). | A TESZT adatok nem zavarják az éles használatot (Felhasználóknál nem látszanak). | ☐ | |
 
 ## Hibajegyzék
 
