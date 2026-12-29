@@ -14,7 +14,7 @@ Teszt dátuma: ……………………   Tesztelő(k): ……………………
 
 ## Teszt adatok (az 1–2. fejezetben jönnek létre)
 
-- Lerakat: „TESZT raktár”. Felhasználási hely: „TESZT hely”.
+- Lerakat: „TESZT raktár”. Felhasználási hely: „TESZT hely”. Rendelési hely: „TESZT beszállító”.
 - Kategória: „TESZT kontraszt” – LOT kötelező, lejárat kötelező, lejárati figyelmeztetés 30 nap.
 - Kategória: „TESZT eszköz” – se LOT, se lejárat nem kötelező.
 - Termék A: „TESZT kontrasztanyag” (TESZT kontraszt, mértékegység ml, minimum 100, csomagolás: doboz = 50 ml, karton = 10 doboz = 500 ml).
@@ -39,13 +39,14 @@ Minden lépés Admin fiókkal.
 |---|---|---|:---:|---|
 | 2.1 | Lerakatok fül: vegyél fel „TESZT raktár” lerakatot. | Megjelenik a listában, aktív. | ☐ | |
 | 2.2 | Felhasználási helyek fül: vegyél fel „TESZT hely”-et. | Megjelenik a listában. | ☐ | |
-| 2.3 | Kategóriák fül: vegyél fel „TESZT kontraszt” kategóriát (LOT és lejárat kötelező, figyelmeztetés 30 nap), és „TESZT eszköz” kategóriát (semmi nem kötelező). | Mindkettő megjelenik a beállított értékekkel. | ☐ | |
-| 2.4 | Termékek fül: vegyél fel „TESZT kontrasztanyag” terméket (ml, minimum 100). Csomagolási szintek: doboz = 50 ml, karton = 10 doboz (a tartalom kisebb szinthez képest is megadható). Szokásos beérkezés: karton. | Mentés sikeres; a karton alapegységben 500 ml-ként mentődik, a szintek a terméknél látszanak. | ☐ | |
-| 2.5 | Vegyél fel „TESZT kesztyű” terméket (db, minimum 20), csomagolás: doboz = 100. | Mentés sikeres. | ☐ | |
-| 2.6 | Próbálj csomagolási szintet üres névvel vagy üres tartalommal menteni. | Nem engedi menteni (kötelező mező). | ☐ | |
-| 2.7 | Termék keresése: írd be „teszt kontraszt” (kis/nagybetű, ékezet nélkül is: „kontraszt”, „TESZT KONT”). | A keresés kis- és nagybetűtől, illetve ékezettől függetlenül megtalálja a terméket. | ☐ | |
-| 2.8 | Felhasználók fül: a Felhasználó fióknál állítsd be a szerepkört Felhasználóra, és rendeld hozzá csak a „TESZT raktár” lerakatot. | Mentés után a Felhasználó (újratöltés után) csak a TESZT raktárt látja. | ☐ | |
-| 2.9 | Szerkessz egy teszt terméket (pl. minimum módosítása), majd állítsd vissza. | A módosítás mentődik és megjelenik a Készletben is. | ☐ | |
+| 2.3 | Rendelési helyek fül: vegyél fel „TESZT beszállító”-t, és egy „TESZT régi beszállító”-t, amit utána inaktívra állítasz. | Mindkettő megjelenik a listában; a második „Aktív: nem”. | ☐ | |
+| 2.4 | Kategóriák fül: vegyél fel „TESZT kontraszt” kategóriát (LOT és lejárat kötelező, figyelmeztetés 30 nap), és „TESZT eszköz” kategóriát (semmi nem kötelező). | Mindkettő megjelenik a beállított értékekkel. | ☐ | |
+| 2.5 | Termékek fül: vegyél fel „TESZT kontrasztanyag” terméket (ml, minimum 100). Csomagolási szintek: doboz = 50 ml, karton = 10 doboz (a tartalom kisebb szinthez képest is megadható). Szokásos beérkezés: karton. | Mentés sikeres; a karton alapegységben 500 ml-ként mentődik, a szintek a terméknél látszanak. | ☐ | |
+| 2.6 | Vegyél fel „TESZT kesztyű” terméket (db, minimum 20), csomagolás: doboz = 100. | Mentés sikeres. | ☐ | |
+| 2.7 | Próbálj csomagolási szintet üres névvel vagy üres tartalommal menteni. | Nem engedi menteni (kötelező mező). | ☐ | |
+| 2.8 | Termék keresése: írd be „teszt kontraszt” (kis/nagybetű, ékezet nélkül is: „kontraszt”, „TESZT KONT”). | A keresés kis- és nagybetűtől, illetve ékezettől függetlenül megtalálja a terméket. | ☐ | |
+| 2.9 | Felhasználók fül: a Felhasználó fióknál állítsd be a szerepkört Felhasználóra, és rendeld hozzá csak a „TESZT raktár” lerakatot. | Mentés után a Felhasználó (újratöltés után) csak a TESZT raktárt látja. | ☐ | |
+| 2.10 | Szerkessz egy teszt terméket (pl. minimum módosítása), majd állítsd vissza. | A módosítás mentődik és megjelenik a Készletben is. | ☐ | |
 
 ## 3. Bevételezés
 
@@ -59,7 +60,8 @@ Alapértelmezés szerint Felhasználó fiókkal, a TESZT raktárba.
 | 3.4 | Vegyél be ugyanebből 1 dobozt, LOT: „L2”, lejárat: ma + 10 nap. | Siker; a Készletben külön sorban 50 ml, L2. (Ez a tétel lejárat közelinek számít – lásd 7. és 8. fejezet.) | ☐ | |
 | 3.5 | Vegyél be „TESZT kesztyű”-t: 1 doboz (LOT és lejárat nélkül). | Siker, mert ennél a kategóriánál nem kötelező; a Készletben 100 db. | ☐ | |
 | 3.6 | Termékválasztóban keress gépeléssel („kesz”, „kontr”). | A lista szűkül, a találat kiválasztható billentyűzettel (nyilak + Enter) is. | ☐ | |
-| 3.7 | Próbálj 0 vagy negatív mennyiséget bevételezni. | Nem engedi. | ☐ | |
+| 3.7 | Próbálj 0 mennyiséget bevételezni: egyszer alapegységben (ml), egyszer kartonban, egyszer dobozban. | Mindháromszor magyar hibaüzenet: „A mennyiségnek 0-nál nagyobbnak kell lennie.” Nem kerül sor a Naplóba, és értesítés sem jön. (Nyers angol adatbázishiba nem jelenhet meg.) | ☐ | |
+| 3.8 | Próbálj negatív mennyiséget bevételezni. | Nem engedi. | ☐ | |
 
 ## 4. Rendelések (Bevételezés → Rendelések fül)
 
@@ -67,16 +69,19 @@ A rendelést Admin veszi fel és zárja le, a beérkeztetést a lerakathoz hozz�
 
 | # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
 |---|---|---|:---:|---|
-| 4.1 | Admin: Rendelés felvétele: azonosító „TESZT-001”, lerakat TESZT raktár, tételek: TESZT kontrasztanyag 3 karton, TESZT kesztyű 2 doboz. | A rendelés megjelenik a listában „Nyitott” állapotban, a tételeknél a rendelt mennyiség alapegységben és csomagolásban is látszik. | ☐ | |
-| 4.2 | Admin: próbálj még egy rendelést „TESZT-001” azonosítóval felvenni. | Nem engedi (az azonosító egyedi), vagy egyértelmű hibaüzenet. | ☐ | |
-| 4.3 | Felhasználó: nyisd meg a TESZT-001-et, és érkeztess be a kontrasztanyagból 1 kartont (LOT „L3”, lejárat ma + 1 év). | Az állapot „Részben teljesült”; a tételnél 500 / 1500 ml beérkezett, hiány 1000 ml. A Készletben megjelenik az L3 tétel 500 ml-rel. A Naplóban a bevételezés a rendeléshez kötve látszik. | ☐ | |
-| 4.4 | Felhasználó: érkeztesd be a teljes kesztyű mennyiséget (2 doboz). | A kesztyű tétel teljesült (zöld pipa). A rendelés még „Részben teljesült”, mert a kontrasztanyagból hiányzik. | ☐ | |
-| 4.5 | Felhasználó: próbálj a rendelt mennyiségnél többet beérkeztetni. | Figyelmeztetés: „…több, mint ami hiányzik … a rendelés túlteljesül.” Mentés megengedett (pl. ha a beszállító többet küldött), de csak tudatosan. | ☐ | |
-| 4.6 | Admin: Rendelés lezárása (a hiányzó rész nem érkezik meg). | Megerősítést kér; utána „Lezárva” állapot, beérkeztetés nem lehetséges. | ☐ | |
-| 4.7 | Admin: Rendelés újranyitása. | Újra „Részben teljesült”, beérkeztetni lehet. | ☐ | |
-| 4.8 | Napló: a TESZT-001-ből érkezett egyik bevételezést javítsd (Javítás gomb). | A rendelés beérkezett mennyisége a javítással csökken. | ☐ | |
-| 4.9 | Admin: vegyél fel egy „TESZT-002” rendelést, és beérkeztetés nélkül töröld. | Megerősítés után eltűnik. Ha a TESZT-001-et próbálod törölni: „Nem törölhető: már érkezett rá bevételezés. Helyette zárd le.” | ☐ | |
-| 4.10 | Rendelések listája: szűrés (Mutasd) és keresés azonosítóra. | A szűrés és a keresés helyesen szűkíti a listát. | ☐ | |
+| 4.1 | Admin: + Új rendelés: nézd meg a „Honnan rendeltük (rendelési hely)” választót. | A „TESZT beszállító” választható, az inaktív „TESZT régi beszállító” NEM jelenik meg. | ☐ | |
+| 4.2 | Admin: Rendelés felvétele: azonosító „TESZT-001”, honnan: TESZT beszállító, lerakat TESZT raktár, tételek: TESZT kontrasztanyag 3 karton, TESZT kesztyű 2 doboz. | A rendelés megjelenik a listában „Nyitott” állapotban, a „Honnan” oszlopban „TESZT beszállító”. A részleteknél is látszik, honnan rendeltük; a tételeknél a rendelt mennyiség alapegységben és csomagolásban is. | ☐ | |
+| 4.3 | Admin: vegyél fel rendelést úgy, hogy egy tétel mennyisége 0. | Nem engedi: „Minden tétel mennyiségének 0-nál nagyobbnak kell lennie.” | ☐ | |
+| 4.4 | Admin: próbálj még egy rendelést „TESZT-001” azonosítóval felvenni. | Nem engedi (az azonosító egyedi), vagy egyértelmű hibaüzenet. | ☐ | |
+| 4.5 | Felhasználó: nyisd meg a TESZT-001-et, és érkeztess be a kontrasztanyagból 1 kartont (LOT „L3”, lejárat ma + 1 év). | Az állapot „Részben teljesült”; a tételnél 500 / 1500 ml beérkezett, hiány 1000 ml. A Készletben megjelenik az L3 tétel 500 ml-rel. A Naplóban a bevételezés a rendeléshez kötve látszik. | ☐ | |
+| 4.6 | Felhasználó: érkeztesd be a teljes kesztyű mennyiséget (2 doboz). | A kesztyű tétel teljesült (zöld pipa). A rendelés még „Részben teljesült”, mert a kontrasztanyagból hiányzik. | ☐ | |
+| 4.7 | Felhasználó: próbálj a rendelt mennyiségnél többet beérkeztetni. | Figyelmeztetés: „…több, mint ami hiányzik … a rendelés túlteljesül.” Mentés megengedett (pl. ha a beszállító többet küldött), de csak tudatosan. | ☐ | |
+| 4.8 | Admin: Rendelés lezárása (a hiányzó rész nem érkezik meg). | Megerősítést kér; utána „Lezárva” állapot, beérkeztetés nem lehetséges. | ☐ | |
+| 4.9 | Admin: Rendelés újranyitása. | Újra „Részben teljesült”, beérkeztetni lehet. | ☐ | |
+| 4.10 | Napló: a TESZT-001-ből érkezett egyik bevételezést javítsd (Javítás gomb). | A rendelés beérkezett mennyisége a javítással csökken. | ☐ | |
+| 4.11 | Admin: vegyél fel egy „TESZT-002” rendelést, és beérkeztetés nélkül töröld. | Megerősítés után eltűnik. Ha a TESZT-001-et próbálod törölni: „Nem törölhető: már érkezett rá bevételezés. Helyette zárd le.” | ☐ | |
+| 4.12 | Rendelések listája: szűrés (Mutasd), keresés azonosítóra és a rendelési hely nevére („beszállító”). | A szűrés és a keresés helyesen szűkíti a listát. | ☐ | |
+| 4.13 | Admin: Törzsadatok → Rendelési helyek: próbáld törölni a „TESZT beszállító”-t. | Nem törölhető, mert már van innen rendelés; az üzenet az inaktiválást javasolja. | ☐ | |
 
 ## 5. Kivét
 
@@ -91,6 +96,8 @@ Felhasználó fiókkal, a TESZT raktárból.
 | 5.5 | TESZT kontrasztanyag: nézd meg a „Tétel (LOT / lejárat)” választót. | Látszanak a tételek LOT és lejárat szerint, a mennyiséggel együtt. | ☐ | |
 | 5.6 | (Ha van lejárt tétel – lásd 8.4) próbáld a lejárt tételt kiválasztani. | A lejárt tétel nem választható kivételhez (csak selejtezéshez). | ☐ | |
 | 5.7 | Vegyél ki 100 ml-t az L1 tételből. | Siker; az L1 tétel 900 ml. | ☐ | |
+| 5.8 | Próbálj 0 mennyiséget kivenni (alapegységben és csomagolásban is). | Magyar hibaüzenet: „A mennyiségnek 0-nál nagyobbnak kell lennie.” | ☐ | |
+| 5.9 | (Lejárt tétel kell hozzá – lásd 8.4.) Készlet → a lejárt tételnél „Selejtezés” → a Selejtezés fülön átváltás a „Kivét” fülre. | A lejárt tétel NEM marad kiválasztva: a választó a legkorábban lejáró, még jó tételre ugrik (vagy jelzi, hogy csak lejárt tétel van). A lejárt tételt Kivéttel semmilyen úton nem lehet lekönyvelni. | ☐ | |
 
 ## 6. Selejtezés (Kivét → Selejtezés fül)
 
@@ -101,6 +108,7 @@ Felhasználó fiókkal, a TESZT raktárból.
 | 6.3 | Próbálj több mennyiséget selejtezni, mint ami a tételen van. | Nem engedi (nem mehet negatívba). | ☐ | |
 | 6.4 | Készlet oldalon egy lejárt / lejárat közeli tételnél kattints a „Selejtezés” linkre. | A Selejtezés fül nyílik meg előre kitöltött termékkel és tétellel. | ☐ | |
 | 6.5 | Riportok → Időszakos statisztika: nézd meg a TESZT kontrasztanyagot. | A „Selejtezett” oszlopban megjelenik az 50 ml. | ☐ | |
+| 6.6 | Vegyél ki 10 ml kontrasztanyagot, majd a Naplóban javítsd (Javítás). Nézd meg újra a statisztikát. | A visszavont 10 ml NEM számít felhasználásnak: a „Felhasznált” érték nem nő (pl. 110 ml marad, nem 120 ml). | ☐ | |
 
 ## 7. Készlet oldal
 
@@ -141,7 +149,7 @@ Az értesítést az érintett lerakathoz tartozó felhasználók kapják. Az e-m
 | # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
 |---|---|---|:---:|---|
 | 10.1 | Készletmozgás diagram: TESZT kontrasztanyag + TESZT raktár. | A diagram a mozgásokat időrendben mutatja. | ☐ | |
-| 10.2 | Időszakos statisztika: időszak = mai nap, lerakat = TESZT raktár. | A teszt termékek felhasznált és selejtezett mennyisége helyes; felhasználási helyre szűrve csak az oda kivett mennyiség látszik. | ☐ | |
+| 10.2 | Időszakos statisztika: időszak = mai nap, lerakat = TESZT raktár. | A teszt termékek felhasznált és selejtezett mennyisége helyes; felhasználási helyre szűrve csak az oda kivett mennyiség látszik. A Javítással visszavont kivét és selejt nem számít bele. | ☐ | |
 | 10.3 | Leltár ív: válaszd a „TESZT raktár”-at (Lerakatok csoport). | A tételek listája könyv szerinti mennyiséggel és csomagolási bontással. | ☐ | |
 | 10.4 | Nyomtatás (vagy mentés PDF-be) – lehetőleg olyan lerakattal, ahol a lista több oldalas. | Minden oldal tetején fejléc (Leltárív, lerakat, dátum) és oszlopfejléc; minden oldal alján a táblázat alja le van zárva; a végén aláírás-mezők. Menü, gombok nem látszanak. | ☐ | |
 | 10.5 | Leltár ív: válaszd a „TESZT hely”-et (Felhasználási helyek csoport). | Az oda kivett tételek listája; nincs „Könyv szerint” és „Eltérés” oszlop, csak üres „Számlált”. A fejlécben „Felhasználási hely” szerepel. | ☐ | |

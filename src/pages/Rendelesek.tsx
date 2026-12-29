@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
-import type { NewMovement, Order, OrderItem, Product } from '../lib/types'
+import type { NewMovement, Order, OrderItem, OrderPlace, Product } from '../lib/types'
 import { Field, Loading, Modal, Notice } from '../components/ui'
 import { SearchSelect } from '../components/SearchSelect'
 import { PackBreakdown, QuantityField } from '../components/QuantityField'
@@ -39,7 +39,7 @@ export default function Rendelesek() {
   const [status, setStatus] = useState<Status | null>(null)
 
   const list = useQuery(
-    () => supabase.from(T.orders).select('*, locations(nev), rendeles_tetelek(id, mennyiseg, beerkezett)')
+    () => supabase.from(T.orders).select('*, locations(nev), rendelesi_helyek(nev), rendeles_tetelek(id, mennyiseg, beerkezett)')
       .order('rendelve', { ascending: false }).order('id', { ascending: false }).limit(300).returns<Order[]>(),
     [],
   )
@@ -52,7 +52,7 @@ export default function Rendelesek() {
     .map((o) => ({ o, state: orderState(o, o.rendeles_tetelek) }))
     .filter(({ o, state }) =>
       (szuro === 'mind' || state === 'nyitott' || state === 'reszben') &&
-      (!kereses || matches(`${o.azonosito} ${o.locations?.nev ?? ''} ${o.megjegyzes ?? ''}`, kereses)))
+      (!kereses || matches(`${o.azonosito} ${o.locations?.nev ?? ''} ${o.rendelesi_helyek?.nev ?? ''} ${o.megjegyzes ?? ''}`, kereses)))
 
   return (
     <div>
@@ -72,7 +72,7 @@ export default function Rendelesek() {
         </Field>
         <Field label="Keresés">
           <input type="search" className="search-input" value={kereses} onChange={(e) => setKereses(e.target.value)}
-            placeholder="Azonosító, lerakat, megjegyzés…" />
+            placeholder="Azonosító, honnan, lerakat, megjegyzés…" />
         </Field>
       </div>
 
@@ -84,13 +84,14 @@ export default function Rendelesek() {
       <Loading loading={list.loading} error={list.error} />
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Azonosító</th><th>Lerakat</th><th>Rendelve</th><th>Tételek</th><th>Állapot</th><th></th></tr></thead>
+          <thead><tr><th>Azonosító</th><th>Honnan</th><th>Lerakat</th><th>Rendelve</th><th>Tételek</th><th>Állapot</th><th></th></tr></thead>
           <tbody>
             {rows.map(({ o, state }) => {
               const items = o.rendeles_tetelek ?? []
               return (
                 <tr key={o.id} className="row-click" onClick={() => setOpenId(o.id)}>
                   <td><strong>{o.azonosito}</strong></td>
+                  <td>{o.rendelesi_helyek?.nev ?? <span className="muted">—</span>}</td>
                   <td>{o.locations?.nev}</td>
                   <td>{o.rendelve}</td>
                   <td>{items.filter(itemDone).length} / {items.length} megérkezett</td>
@@ -100,7 +101,7 @@ export default function Rendelesek() {
               )
             })}
             {!list.loading && !rows.length && (
-              <tr><td colSpan={6} className="muted">
+              <tr><td colSpan={7} className="muted">
                 {list.data?.length ? 'Nincs a szűrésnek megfelelő rendelés.' : 'Még nincs rendelés.'}
               </td></tr>
             )}
@@ -123,8 +124,13 @@ function NewOrderModal({ open, onClose, onSaved }: { open: boolean; onClose: () 
     () => supabase.from(T.products).select('id, nev, cikkszam, mertekegyseg, termek_csomagolasok(*)').eq('aktiv', true).order('nev').returns<Product[]>(),
     [],
   )
+  const places = useQuery(
+    () => supabase.from(T.orderPlaces).select('*').eq('aktiv', true).order('nev').returns<OrderPlace[]>(),
+    [],
+  )
   const nextKey = useRef(2)
   const [azonosito, setAzonosito] = useState('')
+  const [placeId, setPlaceId] = useState('')
   const [locationId, setLocationId] = useState(locations.length === 1 ? String(locations[0].id) : '')
   const [rendelve, setRendelve] = useState(todayLocal)
   const [megjegyzes, setMegjegyzes] = useState('')
@@ -143,7 +149,7 @@ function NewOrderModal({ open, onClose, onSaved }: { open: boolean; onClose: () 
     if (items.some((r) => !(Number(r.qty) > 0))) { setError('Minden tétel mennyiségének 0-nál nagyobbnak kell lennie.'); return }
     setBusy(true)
     const { data, error: orderError } = await supabase.from(T.orders)
-      .insert({ azonosito: azonosito.trim(), location_id: Number(locationId), rendelve, megjegyzes: megjegyzes.trim() || null })
+      .insert({ azonosito: azonosito.trim(), location_id: Number(locationId), rendelesi_hely_id: placeId ? Number(placeId) : null, rendelve, megjegyzes: megjegyzes.trim() || null })
       .select('id').single()
     if (orderError || !data) {
       setError(orderError?.code === '23505' ? 'Ilyen azonosítójú rendelés már van.' : orderError?.message ?? 'A mentés nem sikerült.')
@@ -180,6 +186,15 @@ function NewOrderModal({ open, onClose, onSaved }: { open: boolean; onClose: () 
             <input type="date" value={rendelve} onChange={(e) => setRendelve(e.target.value)} required />
           </Field>
         </div>
+        <Field label="Honnan rendeltük (rendelési hely)">
+          <select value={placeId} onChange={(e) => setPlaceId(e.target.value)}>
+            <option value="">— nincs megadva —</option>
+            {places.data?.map((h) => <option key={h.id} value={h.id}>{h.nev}</option>)}
+          </select>
+        </Field>
+        {places.data && !places.data.length && (
+          <Notice kind="warn">Még nincs rendelési hely — a Törzsadatok → Rendelési helyek fülön veheted fel.</Notice>
+        )}
         <Field label="Ide érkezik (lerakat)">
           <select value={locationId} onChange={(e) => setLocationId(e.target.value)} required>
             <option value="">— válassz —</option>
@@ -244,7 +259,7 @@ function NewOrderModal({ open, onClose, onSaved }: { open: boolean; onClose: () 
 
 function OrderDetail({ id, onBack }: { id: number; onBack: (msg?: Status) => void }) {
   const { isAdmin } = useAuth()
-  const order = useQuery(() => supabase.from(T.orders).select('*, locations(nev)').eq('id', id).returns<Order[]>(), [id])
+  const order = useQuery(() => supabase.from(T.orders).select('*, locations(nev), rendelesi_helyek(nev)').eq('id', id).returns<Order[]>(), [id])
   const items = useQuery(
     () => supabase.from(T.orderItems)
       .select('*, products(nev, mertekegyseg, cikkszam, termek_csomagolasok(*), kategoriak(lot_kotelezo, lejarat_kotelezo))')
@@ -291,6 +306,7 @@ function OrderDetail({ id, onBack }: { id: number; onBack: (msg?: Status) => voi
             <StateBadge state={state} />
           </div>
           <dl className="order-meta">
+            <div><dt>Honnan</dt><dd>{o.rendelesi_helyek?.nev ?? '—'}</dd></div>
             <div><dt>Lerakat</dt><dd>{o.locations?.nev}</dd></div>
             <div><dt>Rendelve</dt><dd>{o.rendelve}</dd></div>
             {o.megjegyzes && <div><dt>Megjegyzés</dt><dd>{o.megjegyzes}</dd></div>}

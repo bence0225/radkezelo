@@ -34,6 +34,9 @@ export interface UsagePlace {
   aktiv: boolean
 }
 
+/** Rendelési hely: honnan rendeltük (beszállító, webshop …). Ugyanolyan egyszerű törzsadat. */
+export type OrderPlace = UsagePlace
+
 /** Csomagolási szint (karton, raklap …). A mennyiség a termék alapegységében értendő. */
 export interface Packaging {
   id: number
@@ -120,12 +123,14 @@ export interface Order {
   id: number
   azonosito: string
   location_id: number
+  rendelesi_hely_id: number | null
   rendelve: string
   megjegyzes: string | null
   letrehozta: string | null
   letrehozva: string
   lezarva: string | null
   locations?: Pick<Location, 'nev'> | null
+  rendelesi_helyek?: Pick<OrderPlace, 'nev'> | null
   rendeles_tetelek?: Pick<OrderItem, 'id' | 'mennyiseg' | 'beerkezett'>[] | null
 }
 

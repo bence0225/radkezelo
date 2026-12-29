@@ -37,6 +37,7 @@ const TABS = [
   { key: 'locations', label: 'Lerakatok' },
   { key: 'categories', label: 'Kategóriák' },
   { key: 'usagePlaces', label: 'Felhasználási helyek' },
+  { key: 'orderPlaces', label: 'Rendelési helyek' },
   { key: 'users', label: 'Felhasználók' },
 ] as const
 
@@ -55,6 +56,7 @@ export default function Torzsadatok() {
       {tab === 'locations' && <LocationsAdmin />}
       {tab === 'categories' && <CategoriesAdmin />}
       {tab === 'usagePlaces' && <UsagePlacesAdmin />}
+      {tab === 'orderPlaces' && <OrderPlacesAdmin />}
       {tab === 'users' && <UsersAdmin />}
     </section>
   )
@@ -155,8 +157,26 @@ function LocationsAdmin() {
 // választható, a Naplóban és a Riportokban szűrhető.
 // ---------------------------------------------------------------------------
 
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+// Felhasználási helyek és rendelési helyek: ugyanaz az egyszerű név + aktív lista
+interface PlaceListConfig {
+  table: string
+  noun: string          // "felhasználási hely" — a szövegekben
+  nameHint: string      // a Név mező címkéje
+  blocker: string       // miért nem törölhető, ha már hivatkoznak rá
+}
+
 function UsagePlacesAdmin() {
-  const list = useQuery(() => supabase.from(T.usagePlaces).select('*').order('nev').returns<UsagePlace[]>(), [])
+  return <PlaceListAdmin cfg={{ table: T.usagePlaces, noun: 'felhasználási hely', nameHint: 'Név (pl. CT, MR, átvilágító)', blocker: 'erre a helyre már történt kivét' }} />
+}
+
+function OrderPlacesAdmin() {
+  return <PlaceListAdmin cfg={{ table: T.orderPlaces, noun: 'rendelési hely', nameHint: 'Név (honnan rendeljük, pl. beszállító, webshop)', blocker: 'már van innen rendelés' }} />
+}
+
+function PlaceListAdmin({ cfg }: { cfg: PlaceListConfig }) {
+  const list = useQuery(() => supabase.from(cfg.table).select('*').order('nev').returns<UsagePlace[]>(), [cfg.table])
   const [editingId, setEditingId] = useState<number | null>(null)
   const [nev, setNev] = useState('')
   const [aktiv, setAktiv] = useState(true)
@@ -174,17 +194,17 @@ function UsagePlacesAdmin() {
     setStatus(null)
     const row = { nev: nev.trim(), aktiv }
     const { error } = editingId
-      ? await supabase.from(T.usagePlaces).update(row).eq('id', editingId)
-      : await supabase.from(T.usagePlaces).insert(row)
+      ? await supabase.from(cfg.table).update(row).eq('id', editingId)
+      : await supabase.from(cfg.table).insert(row)
     if (error) setFormError(error.message)
     else { setOpen(false); setStatus({ kind: 'ok', text: 'Mentve.' }); list.reload() }
     setBusy(false)
   }
 
   async function remove(h: UsagePlace) {
-    if (!window.confirm(`Biztosan törlöd a(z) „${h.nev}” felhasználási helyet?`)) return
+    if (!window.confirm(`Biztosan törlöd a(z) „${h.nev}” ${cfg.noun}et?`)) return
     setBusy(true)
-    const result = await deleteRow(T.usagePlaces, h.id, 'erre a helyre már történt kivét')
+    const result = await deleteRow(cfg.table, h.id, cfg.blocker)
     if (result.kind === 'ok') list.reload()
     setStatus(result)
     setBusy(false)
@@ -192,9 +212,9 @@ function UsagePlacesAdmin() {
 
   return (
     <div>
-      <Modal open={open} title={editingId ? 'Felhasználási hely szerkesztése' : 'Új felhasználási hely'} onClose={() => setOpen(false)}>
+      <Modal open={open} title={editingId ? `${cap(cfg.noun)} szerkesztése` : `Új ${cfg.noun}`} onClose={() => setOpen(false)}>
         <form className="form" onSubmit={submit}>
-          <Field label="Név (pl. CT, MR, átvilágító)">
+          <Field label={cfg.nameHint}>
             <input value={nev} onChange={(e) => setNev(e.target.value)} required />
           </Field>
           <Toggle label="Aktív" checked={aktiv} onChange={setAktiv} />
@@ -208,7 +228,7 @@ function UsagePlacesAdmin() {
 
       <div className="toolbar">
         {status && <Notice kind={status.kind}>{status.text}</Notice>}
-        <button type="button" onClick={startNew}>+ Új felhasználási hely</button>
+        <button type="button" onClick={startNew}>+ Új {cfg.noun}</button>
       </div>
 
       <Loading loading={list.loading} error={list.error} />
@@ -228,7 +248,7 @@ function UsagePlacesAdmin() {
                 </td>
               </tr>
             ))}
-            {!list.loading && !list.data?.length && <tr><td colSpan={3} className="muted">Még nincs felhasználási hely.</td></tr>}
+            {!list.loading && !list.data?.length && <tr><td colSpan={3} className="muted">Még nincs {cfg.noun}.</td></tr>}
           </tbody>
         </table>
       </div>

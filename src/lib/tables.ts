@@ -7,6 +7,7 @@ export const T = {
   products: 'products',
   packagings: 'termek_csomagolasok',
   usagePlaces: 'felhasznalasi_helyek',
+  orderPlaces: 'rendelesi_helyek',
   stock: 'stock',
   movements: 'stock_movements',
   notifications: 'ertesitesek',

@@ -51,6 +51,13 @@ create table public.felhasznalasi_helyek (
   aktiv boolean not null default true
 );
 
+-- Rendelési helyek: honnan rendeltük (beszállító, webshop, központi raktár …)
+create table public.rendelesi_helyek (
+  id    bigint generated always as identity primary key,
+  nev   text not null unique,
+  aktiv boolean not null default true
+);
+
 create table public.products (
   id            bigint generated always as identity primary key,
   nev           text not null,
@@ -81,6 +88,7 @@ create table public.rendelesek (
   id          bigint generated always as identity primary key,
   azonosito   text not null unique,                        -- rendelésszám
   location_id bigint not null references public.locations (id),  -- ide érkezik
+  rendelesi_hely_id bigint references public.rendelesi_helyek (id), -- honnan rendeltük (opcionális)
   rendelve    date not null default current_date,
   megjegyzes  text,
   letrehozta  uuid default auth.uid() references public.users (id) on delete set null,
@@ -146,6 +154,7 @@ create index on public.stock (location_id);
 create index on public.stock_movements (felhasznalasi_hely_id);
 create index on public.stock_movements (rendeles_tetel_id);
 create index on public.rendelesek (location_id);
+create index on public.rendelesek (rendelesi_hely_id);
 create index on public.rendeles_tetelek (product_id);
 
 -- RLS-t rögtön a táblák után kapcsoljuk be (mielőtt bármilyen $$-idézéses függvény jönne) —
@@ -158,6 +167,7 @@ alter table public.locations       enable row level security;
 alter table public.user_locations  enable row level security;
 alter table public.kategoriak      enable row level security;
 alter table public.felhasznalasi_helyek enable row level security;
+alter table public.rendelesi_helyek enable row level security;
 alter table public.products        enable row level security;
 alter table public.termek_csomagolasok enable row level security;
 alter table public.stock           enable row level security;
@@ -355,6 +365,8 @@ create policy kategoriak_admin on public.kategoriak for all    to authenticated 
 
 create policy felhasznalasi_helyek_read  on public.felhasznalasi_helyek for select to authenticated using (true);
 create policy felhasznalasi_helyek_admin on public.felhasznalasi_helyek for all    to authenticated using (public.is_admin()) with check (public.is_admin());
+create policy rendelesi_helyek_read  on public.rendelesi_helyek for select to authenticated using (true);
+create policy rendelesi_helyek_admin on public.rendelesi_helyek for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
 create policy products_read  on public.products for select to authenticated using (true);
 create policy products_admin on public.products for all    to authenticated using (public.is_admin()) with check (public.is_admin());
