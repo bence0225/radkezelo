@@ -44,6 +44,7 @@ Az alábbi fejlesztések a klinikai egyeztetés alapján kerültek a rendszerbe.
 - **Piros jelölés és értesítés már a minimumnál** – a Készlet sora akkor is piros, és akkor is jön értesítés, ha a készlet pontosan eléri a minimumot, illetve ha elfogy (2, 10).
 - **Kifogyott tételek** – a Felhasználó csak a meglévő (0-nál nagyobb) tételeket látja a Készletben; az Admin a kifogyottakat is (2).
 - **Nyomtatás** – a leltárív táblázata minden nyomtatott oldal alján le van zárva (8.3).
+- **Biztonság** – 30 perc tétlenség után automatikus kijelentkezés; új fiók csak Admin általi aktiválás után használható; a kollégák e-mail-címét csak az Admin látja; szigorúbb adatbázis- és böngészővédelem.
 
 ### Javított hibák
 
@@ -288,9 +289,10 @@ A **Törzsadatok** menü csak Adminnak látszik. Fülei:
 
 ### Felhasználók
 
-1. Új kolléga fiókját a Supabase felületén (Authentication) kell létrehozni vagy meghívni; belépés után automatikusan megjelenik a Felhasználók listában.
-2. Állítsd be a **szerepkörét** (Felhasználó / Admin) és a **hozzárendelt lerakatokat**. Felhasználó csak ezeket látja.
-3. Kilépő kolléga fiókját inaktiváld vagy töröld.
+1. Új kolléga fiókját a Supabase felületén (Authentication) kell létrehozni vagy meghívni. Automatikusan megjelenik a Felhasználók listában, de biztonsági okból **inaktívként**: amíg nem aktiválod, semmihez nem fér hozzá.
+2. Kapcsold be nála az **Aktív** jelölőt.
+3. Állítsd be a **szerepkörét** (Felhasználó / Admin) és a **hozzárendelt lerakatokat**. Felhasználó csak ezeket látja.
+4. Kilépő kolléga fiókját inaktiváld vagy töröld.
 
 ### További Admin teendők
 
@@ -304,6 +306,8 @@ A **Törzsadatok** menü csak Adminnak látszik. Fülei:
 | „A készlet nem mehet negatívba” | Többet próbálsz kiadni, mint amennyi van. Ellenőrizd a tételt (LOT / lejárat) és a mennyiséget; ha a polcon tényleg több van, hiányzik egy bevételezés. |
 | „A mennyiségnek 0-nál nagyobbnak kell lennie” | 0 mennyiséget nem lehet rögzíteni (sem alapegységben, sem csomagolásban). Írd be a tényleges mennyiséget. |
 | „A LOT / lejárat megadása kötelező” | Ennél a termékkategóriánál ezek nélkül nem lehet bevételezni. A csomagoláson megtalálod. |
+| „Nincs aktív profilod” | A fiókod még nincs aktiválva, vagy inaktívra állították. Kérd meg egy Admint, hogy aktiválja. |
+| Kijelentkeztetett a rendszer | Biztonsági okból 30 perc tétlenség után automatikusan kijelentkeztet (közös gépeken ne maradjon nyitva). Lépj be újra. |
 | Nem látok egy lerakatot | Nem vagy hozzá rendelve. Kérd egy Admintól. |
 | Nem látom a 0 készletű terméket | Felhasználóként a kifogyott tételek rejtve vannak; az Admin látja őket. |
 | Rossz mennyiséget rögzítettem | Napló → a sor **Javítás** gombja, majd rögzítsd újra helyesen. |

@@ -191,7 +191,7 @@ begin
     new.email,
     coalesce(new.raw_user_meta_data ->> 'name', split_part(new.email, '@', 1)),
     'FELHASZNALO',
-    true
+    false   -- biztonság: új fiók csak akkor fér hozzá bármihez, ha egy Admin aktiválja
   )
   on conflict (id) do nothing;
   return new;
@@ -210,8 +210,33 @@ create trigger on_auth_user_created
 -- a bevét csak növelhet, a kivét csak csökkenthet, és lejárt tételből nem lehet kivenni.
 create function public.check_movement_requirements() returns trigger
 language plpgsql set search_path = public as $$
-declare k public.kategoriak;
+declare k public.kategoriak; o public.stock_movements;
 begin
+  -- az időpontot mindig a szerver adja (a böngészőből küldött érték nem számít: nincs visszadátumozás)
+  new.idopont := now();
+  -- javítás csak egy létező, még nem javított mozgás pontos ellentéte lehet
+  if new.tipus = 'JAVITAS' then
+    if new.javitott_mozgas_id is null then
+      raise exception 'Javításnál meg kell adni, melyik mozgást javítod';
+    end if;
+    perform pg_advisory_xact_lock(hashtextextended(format('javitas:%s', new.javitott_mozgas_id), 0));
+    select * into o from public.stock_movements where id = new.javitott_mozgas_id;
+    if o.id is null or o.tipus = 'JAVITAS' then
+      raise exception 'A javított mozgás nem található, vagy maga is javítás';
+    end if;
+    if o.product_id <> new.product_id or o.location_id <> new.location_id
+       or o.lot is distinct from new.lot or o.lejarat is distinct from new.lejarat
+       or new.mennyiseg <> -o.mennyiseg
+       or new.felhasznalasi_hely_id is distinct from o.felhasznalasi_hely_id
+       or new.rendeles_tetel_id is distinct from o.rendeles_tetel_id then
+      raise exception 'A javítás csak az eredeti mozgás pontos ellentéte lehet';
+    end if;
+    if exists (select 1 from public.stock_movements where javitott_mozgas_id = o.id) then
+      raise exception 'Ez a mozgás már javítva van';
+    end if;
+  elsif new.javitott_mozgas_id is not null then
+    raise exception 'Javított mozgásra csak javítás hivatkozhat';
+  end if;
   if new.mennyiseg = 0 then
     raise exception 'A mennyiség nem lehet 0';
   end if;
@@ -350,8 +375,20 @@ language sql stable security definer set search_path = public as $$
       );
 $$;
 
--- users: a napló megjelenítéséhez minden bejelentkezett látja a neveket; módosítani csak Admin
-create policy users_read  on public.users for select to authenticated using (true);
+-- Aktív felhasználó (inaktív vagy még nem aktivált fiók semmihez nem fér hozzá)
+create function public.is_active() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.users where id = auth.uid() and aktiv);
+$$;
+
+-- Nevek a naplóhoz / leltárhoz: csak azonosító és név (az e-mail-címek nem látszanak)
+create function public.user_names() returns table (id uuid, nev text)
+language sql stable security definer set search_path = public as $$
+  select u.id, u.nev from public.users u where public.is_active();
+$$;
+
+-- users: mindenki csak a saját profilját látja (az Admin mindet); a neveket a user_names() adja
+create policy users_read  on public.users for select to authenticated using (id = auth.uid() or public.is_admin());
 create policy users_admin on public.users for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
 create policy locations_read  on public.locations for select to authenticated using (public.has_location(id));
@@ -360,18 +397,18 @@ create policy locations_admin on public.locations for all    to authenticated us
 create policy user_locations_read  on public.user_locations for select to authenticated using (user_id = auth.uid() or public.is_admin());
 create policy user_locations_admin on public.user_locations for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
-create policy kategoriak_read  on public.kategoriak for select to authenticated using (true);
+create policy kategoriak_read  on public.kategoriak for select to authenticated using (public.is_active());
 create policy kategoriak_admin on public.kategoriak for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
-create policy felhasznalasi_helyek_read  on public.felhasznalasi_helyek for select to authenticated using (true);
+create policy felhasznalasi_helyek_read  on public.felhasznalasi_helyek for select to authenticated using (public.is_active());
 create policy felhasznalasi_helyek_admin on public.felhasznalasi_helyek for all    to authenticated using (public.is_admin()) with check (public.is_admin());
-create policy rendelesi_helyek_read  on public.rendelesi_helyek for select to authenticated using (true);
+create policy rendelesi_helyek_read  on public.rendelesi_helyek for select to authenticated using (public.is_active());
 create policy rendelesi_helyek_admin on public.rendelesi_helyek for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
-create policy products_read  on public.products for select to authenticated using (true);
+create policy products_read  on public.products for select to authenticated using (public.is_active());
 create policy products_admin on public.products for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
-create policy termek_csomagolasok_read  on public.termek_csomagolasok for select to authenticated using (true);
+create policy termek_csomagolasok_read  on public.termek_csomagolasok for select to authenticated using (public.is_active());
 create policy termek_csomagolasok_admin on public.termek_csomagolasok for all    to authenticated using (public.is_admin()) with check (public.is_admin());
 
 -- Rendelések: olvasni az láthatja, aki a lerakathoz hozzáfér; módosítani csak Admin
@@ -736,7 +773,7 @@ create function public.leltar_torles(lid bigint) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   delete from public.leltarak
-  where id = lid and allapot = 'FOLYAMATBAN' and (public.is_admin() or letrehozta = auth.uid());
+  where id = lid and allapot = 'FOLYAMATBAN' and (public.is_admin() or (letrehozta = auth.uid() and public.is_active()));
   if not found then
     raise exception 'Csak a saját, még folyamatban lévő leltár törölhető';
   end if;
@@ -779,7 +816,7 @@ create index on public.atruhazasok (idopont desc);
 
 -- A felhasználási helyek közösek, ezért az átruházásokat minden bejelentkezett felhasználó látja.
 -- Írni csak az ellenőrzött atruhazas() függvénnyel lehet.
-create policy atruhazasok_read on public.atruhazasok for select to authenticated using (true);
+create policy atruhazasok_read on public.atruhazasok for select to authenticated using (public.is_active());
 revoke all on public.atruhazasok from anon, authenticated;
 grant select on public.atruhazasok to authenticated;
 
@@ -802,6 +839,7 @@ language sql stable security definer set search_path = public as $$
     union all
     select a.product_id, a.lot, a.lejarat, 0, 0, a.mennyiseg from public.atruhazasok a where a.honnan_hely_id = hely
   ) t
+  where public.is_active()
   group by t.product_id, t.lot, t.lejarat
   having sum(t.kapott) <> 0 or sum(t.atvett) <> 0 or sum(t.atadott) <> 0
 $$;
@@ -815,8 +853,8 @@ create function public.atruhazas(
 language plpgsql security definer set search_path = public as $$
 declare van numeric; uj bigint;
 begin
-  if auth.uid() is null then
-    raise exception 'Bejelentkezés szükséges';
+  if not public.is_active() then
+    raise exception 'Nincs jogosultságod (a fiók nem aktív)';
   end if;
   if menny is null or menny <= 0 then
     raise exception 'A mennyiségnek 0-nál nagyobbnak kell lennie';
@@ -854,6 +892,20 @@ revoke execute on function public.hely_egyenleg(bigint),
   public.atruhazas(bigint, text, date, numeric, bigint, bigint, text, text, numeric, numeric) from public, anon;
 grant execute on function public.hely_egyenleg(bigint),
   public.atruhazas(bigint, text, date, numeric, bigint, bigint, text, text, numeric, numeric) to authenticated;
+
+-- ============================================================
+-- 3e. Biztonsági alapbeállítások: bejelentkezés nélkül (anon) semmi nem hívható / olvasható,
+--     a később létrehozott táblákra és függvényekre sem.
+-- ============================================================
+
+revoke all on all tables in schema public from anon;
+revoke all on all sequences in schema public from anon;
+revoke execute on all functions in schema public from public, anon;
+grant execute on all functions in schema public to authenticated;
+revoke execute on function public.check_expiry() from authenticated;  -- csak a napi pg_cron futtatja
+alter default privileges in schema public revoke all on tables from anon;
+alter default privileges in schema public revoke all on sequences from anon;
+alter default privileges in schema public revoke execute on functions from public, anon;
 
 -- ============================================================
 -- 4. Induló adatok

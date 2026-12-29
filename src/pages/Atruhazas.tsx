@@ -3,13 +3,14 @@ import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
-import type { PlaceBalance, Product, Profile, Transfer, UsagePlace } from '../lib/types'
+import type { PlaceBalance, Product, Transfer, UsagePlace } from '../lib/types'
 import { Field, Loading, Notice } from '../components/ui'
 import { SearchSelect } from '../components/SearchSelect'
 import { productOptions } from '../lib/search'
 import { QuantityField } from '../components/QuantityField'
 import { breakdown, fmtNum, packagingFields, round3, unitsOf } from '../lib/packaging'
 import { placeBalance } from '../lib/transfers'
+import { userNames } from '../lib/users'
 
 type Status = { kind: 'ok' | 'warn' | 'error'; text: string }
 
@@ -25,7 +26,7 @@ export default function Atruhazas() {
     () => supabase.from(T.products).select('id, nev, cikkszam, mertekegyseg, termek_csomagolasok(*)').order('nev').returns<Product[]>(),
     [],
   )
-  const users = useQuery(() => supabase.from(T.users).select('id, nev').returns<Pick<Profile, 'id' | 'nev'>[]>(), [])
+  const users = useQuery(userNames, [])
 
   const [honnan, setHonnan] = useState('')
   const [hova, setHova] = useState('')

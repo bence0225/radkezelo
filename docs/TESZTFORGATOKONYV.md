@@ -45,8 +45,9 @@ Minden lépés Admin fiókkal.
 | 2.6 | Vegyél fel „TESZT kesztyű” terméket (db, minimum 20), csomagolás: doboz = 100. | Mentés sikeres. | ☐ | |
 | 2.7 | Próbálj csomagolási szintet üres névvel vagy üres tartalommal menteni. | Nem engedi menteni (kötelező mező). | ☐ | |
 | 2.8 | Termék keresése: írd be „teszt kontraszt” (kis/nagybetű, ékezet nélkül is: „kontraszt”, „TESZT KONT”). | A keresés kis- és nagybetűtől, illetve ékezettől függetlenül megtalálja a terméket. | ☐ | |
-| 2.9 | Felhasználók fül: a Felhasználó fióknál állítsd be a szerepkört Felhasználóra, és rendeld hozzá csak a „TESZT raktár” lerakatot. | Mentés után a Felhasználó (újratöltés után) csak a TESZT raktárt látja. | ☐ | |
-| 2.10 | Szerkessz egy teszt terméket (pl. minimum módosítása), majd állítsd vissza. | A módosítás mentődik és megjelenik a Készletben is. | ☐ | |
+| 2.9 | Hozz létre egy új fiókot a Supabase Authentication felületén, és jelentkezz be vele. | „Nincs aktív profilod” üzenet: az új fiók alapból inaktív, semmihez nem fér hozzá. A Felhasználók fülön inaktívként jelenik meg. | ☐ | |
+| 2.10 | Felhasználók fül: a Felhasználó fióknál kapcsold be az Aktív jelölőt, állítsd be a szerepkört Felhasználóra, és rendeld hozzá csak a „TESZT raktár” lerakatot. | Mentés után a Felhasználó (újratöltés után) csak a TESZT raktárt látja. | ☐ | |
+| 2.11 | Szerkessz egy teszt terméket (pl. minimum módosítása), majd állítsd vissza. | A módosítás mentődik és megjelenik a Készletben is. | ☐ | |
 
 ## 3. Bevételezés
 
@@ -198,10 +199,12 @@ Előfeltétel: a TESZT raktárban van készlet (pl. kontrasztanyag L1, L3).
 
 | # | Lépések | Elvárt eredmény | OK / Hiba | Megjegyzés |
 |---|---|---|:---:|---|
-| 13.1 | Kapcsolj sötét módra (téma kapcsoló), nézz végig pár oldalt. | Minden olvasható; a nyomtatás sötét módban is fehér hátterű. | ☐ | |
-| 13.2 | Nyisd meg az oldalt telefonon / keskeny ablakban. | A menü és a táblázatok használhatók (görgethetők vagy kártyás nézet). | ☐ | |
-| 13.3 | Tetszőleges lenyíló listában keress (termék, lerakat). | A keresés mindenhol ékezet- és kisbetű-független. | ☐ | |
-| 13.4 | Teszt vége – takarítás: a TESZT készletet nullázd leltárral, a TESZT termékeket és helyeket inaktiváld vagy töröld (ha engedi). | A TESZT adatok nem zavarják az éles használatot (Felhasználóknál nem látszanak). | ☐ | |
+| 13.1 | Maradj bejelentkezve, és 30 percig ne nyúlj semmihez. | A rendszer automatikusan kijelentkeztet (bejelentkező képernyő). | ☐ | |
+| 13.2 | Felhasználó: a böngésző fejlesztői eszközeivel (vagy a Napló képernyőn) nézd meg, látszanak-e más kollégák e-mail-címei. | Nem: a Felhasználó csak a neveket látja, e-mail-címet csak az Admin (Törzsadatok → Felhasználók). | ☐ | |
+| 13.3 | Kapcsolj sötét módra (téma kapcsoló), nézz végig pár oldalt. | Minden olvasható; a nyomtatás sötét módban is fehér hátterű. | ☐ | |
+| 13.4 | Nyisd meg az oldalt telefonon / keskeny ablakban. | A menü és a táblázatok használhatók (görgethetők vagy kártyás nézet). | ☐ | |
+| 13.5 | Tetszőleges lenyíló listában keress (termék, lerakat). | A keresés mindenhol ékezet- és kisbetű-független. | ☐ | |
+| 13.6 | Teszt vége – takarítás: a TESZT készletet nullázd leltárral, a TESZT termékeket és helyeket inaktiváld vagy töröld (ha engedi). | A TESZT adatok nem zavarják az éles használatot (Felhasználóknál nem látszanak). | ☐ | |
 
 ## Hibajegyzék
 

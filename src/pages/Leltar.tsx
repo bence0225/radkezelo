@@ -3,11 +3,12 @@ import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
-import type { Audit, AuditItem, AuditState, Profile } from '../lib/types'
+import type { Audit, AuditItem, AuditState } from '../lib/types'
 import { Field, Loading, Notice } from '../components/ui'
 import { PackBreakdown } from '../components/QuantityField'
 import { fmtNum, round3 } from '../lib/packaging'
 import { matches } from '../lib/search'
+import { userNames } from '../lib/users'
 
 type Status = { kind: 'ok' | 'warn' | 'error'; text: string }
 
@@ -24,7 +25,7 @@ function StateBadge({ state }: { state: AuditState }) {
 }
 
 function useUserNames() {
-  const users = useQuery(() => supabase.from(T.users).select('id, nev').returns<Pick<Profile, 'id' | 'nev'>[]>(), [])
+  const users = useQuery(userNames, [])
   return (id: string | null) => (id ? users.data?.find((u) => u.id === id)?.nev ?? '—' : '—')
 }
 

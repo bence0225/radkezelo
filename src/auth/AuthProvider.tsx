@@ -83,15 +83,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [userId, fetchLocations])
 
+  // stabil hivatkozás (pl. a tétlenségi kijelentkeztetés effektje ne induljon újra minden rendernél)
+  const signOut = useCallback(async () => { await supabase.auth.signOut() }, [])
+
   const value: AuthState = {
     session,
     profile,
     locations,
     loading,
     isAdmin: profile?.szerepkor === 'ADMIN',
-    signOut: async () => {
-      await supabase.auth.signOut()
-    },
+    signOut,
     reloadLocations,
   }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -3,11 +3,12 @@ import { useAuth } from '../auth/AuthProvider'
 import { supabase } from '../lib/supabase'
 import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
-import type { Movement, NewMovement, Product, Profile, UsagePlace } from '../lib/types'
+import type { Movement, NewMovement, Product, UsagePlace } from '../lib/types'
 import { Field, Loading, Notice } from '../components/ui'
 import { SearchSelect } from '../components/SearchSelect'
 import { productOptions } from '../lib/search'
 import { fmtNum } from '../lib/packaging'
+import { userNames } from '../lib/users'
 
 export default function Naplo() {
   const { locations, session } = useAuth()
@@ -20,7 +21,7 @@ export default function Naplo() {
   const [msg, setMsg] = useState<string | null>(null)
 
   const products = useQuery(() => supabase.from(T.products).select('id, nev, cikkszam').order('nev').returns<Pick<Product, 'id' | 'nev' | 'cikkszam'>[]>(), [])
-  const users = useQuery(() => supabase.from(T.users).select('id, nev').returns<Pick<Profile, 'id' | 'nev'>[]>(), [])
+  const users = useQuery(userNames, [])
   const usagePlaces = useQuery(() => supabase.from(T.usagePlaces).select('id, nev').order('nev').returns<Pick<UsagePlace, 'id' | 'nev'>[]>(), [])
 
   // ÉÉÉÉ-HH-NN formátumnál a szöveges összehasonlítás egyben dátum-összehasonlítás is

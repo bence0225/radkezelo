@@ -11,6 +11,7 @@ import { Notice } from './components/ui'
 import { NotificationBell } from './components/NotificationBell'
 import { ThemeToggle } from './components/ThemeToggle'
 import { IconStock, IconIn, IconOut, IconLog, IconReport, IconMaster, IconLogout, IconHospital, type IconProps } from './components/icons'
+import { useIdleLogout } from './lib/useIdleLogout'
 
 // Hat képernyő (spec 5. fejezet). Külön router nem kell hozzá.
 // A "wide" képernyők a teljes ablakszélességet használják (sokoszlopos táblázat).
@@ -31,6 +32,8 @@ function Shell() {
   const [focus, setFocus] = useState<StockFocus | null>(null)
   // A Készlet "Selejtezés" linkje: a Kivét képernyő Selejtezés fülére visz, ezzel a tétellel
   const [scrap, setScrap] = useState<ScrapPreset | null>(null)
+  // 30 perc tétlenség után automatikus kijelentkezés (közös gépek)
+  useIdleLogout(!!session, signOut)
 
   if (loading) return <p className="msg muted">Betöltés…</p>
   if (!session) return <Login />
