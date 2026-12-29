@@ -196,11 +196,27 @@ create trigger on_auth_user_created
 -- ============================================================
 
 -- BEVET esetén a kategória szerint kötelező a LOT / lejárat (spec 4.1), KIVET-nél a
--- felhasználási hely, SELEJT-nél az indok — DB-szinten is
+-- felhasználási hely, SELEJT-nél az indok — DB-szinten is. 0 mennyiségű mozgás nem lehet,
+-- a bevét csak növelhet, a kivét csak csökkenthet, és lejárt tételből nem lehet kivenni.
 create function public.check_movement_requirements() returns trigger
 language plpgsql set search_path = public as $$
 declare k public.kategoriak;
 begin
+  if new.mennyiseg = 0 then
+    raise exception 'A mennyiség nem lehet 0';
+  end if;
+  if new.tipus = 'BEVET' and new.mennyiseg < 0 then
+    raise exception 'Bevételezés csak növelheti a készletet';
+  end if;
+  if new.tipus = 'KIVET' then
+    if new.mennyiseg > 0 then
+      raise exception 'Kivét csak csökkentheti a készletet';
+    end if;
+    -- a lejárat napján még kiadható, utána már csak selejtezhető (magyar idő szerint)
+    if new.lejarat is not null and new.lejarat < (now() at time zone 'Europe/Budapest')::date then
+      raise exception 'Lejárt tételt (lejárat: %) nem lehet kivenni — selejtezni kell', new.lejarat;
+    end if;
+  end if;
   if new.tipus = 'BEVET' then
     select c.* into k from public.kategoriak c
       join public.products p on p.kategoria_id = c.id where p.id = new.product_id;

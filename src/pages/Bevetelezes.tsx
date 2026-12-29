@@ -48,6 +48,10 @@ function BevetelezesForm() {
     if (!session || !unit) return
     const count = Math.abs(Number(qty))
     const amount = round3(count * unit.tartalom) // a készlet alapegységben számol
+    if (!(amount > 0)) {
+      setStatus({ kind: 'error', text: 'A mennyiségnek 0-nál nagyobbnak kell lennie.' })
+      return
+    }
     setBusy(true)
     setStatus(null)
     const row: NewMovement = {

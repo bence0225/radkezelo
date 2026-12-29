@@ -54,20 +54,30 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
   const usage = useQuery(() => {
     let q = supabase
       .from(T.movements)
-      .select('tipus, product_id, mennyiseg, egysegar, products(nev, mertekegyseg)')
+      .select('id, tipus, product_id, mennyiseg, egysegar, products(nev, mertekegyseg)')
       .in('tipus', ['KIVET', 'SELEJT'])
       .gte('idopont', from)
       .lte('idopont', `${to}T23:59:59`)
     if (locationId) q = q.eq('location_id', Number(locationId))
     if (usagePlaceId) q = q.eq('felhasznalasi_hely_id', Number(usagePlaceId))
-    return q.returns<Pick<Movement, 'tipus' | 'product_id' | 'mennyiseg' | 'egysegar' | 'products'>[]>()
+    return q.returns<Pick<Movement, 'id' | 'tipus' | 'product_id' | 'mennyiseg' | 'egysegar' | 'products'>[]>()
   }, [locationId, usagePlaceId, from, to])
+  // A Javítással visszavont kivét / selejt nem számít felhasználásnak. A javítás mindig az eredeti
+  // sor után jön, ezért elég az időszak kezdete óta rögzített javításokat lekérni.
+  const corrections = useQuery(
+    () => supabase.from(T.movements).select('javitott_mozgas_id')
+      .eq('tipus', 'JAVITAS').not('javitott_mozgas_id', 'is', null).gte('idopont', from)
+      .returns<Pick<Movement, 'javitott_mozgas_id'>[]>(),
+    [from],
+  )
+  const correctedIds = new Set((corrections.data ?? []).map((c) => c.javitott_mozgas_id))
 
   // A mennyiség mindig beleszámít, a költség csak ahol van egységár (spec 4.6).
   // TODO: az egységár a BEVET soron van — a KIVET sorok árát a trigger/riport-lekérdezés kösse a LOT bevételi árához.
   // A selejt külön oszlopba kerül (felhasználási helyre szűrve értelemszerűen nincs selejt)
   const byProduct = new Map<number, { nev: string; unit: string; qty: number; selejt: number; cost: number }>()
   for (const m of usage.data ?? []) {
+    if (correctedIds.has(m.id)) continue
     const cur = byProduct.get(m.product_id) ?? { nev: m.products?.nev ?? String(m.product_id), unit: m.products?.mertekegyseg ?? '', qty: 0, selejt: 0, cost: 0 }
     if (m.tipus === 'SELEJT') cur.selejt += Math.abs(m.mennyiseg)
     else cur.qty += Math.abs(m.mennyiseg)
@@ -167,7 +177,7 @@ function RiportokTab({ tabs }: { tabs: ReactNode }) {
         <Field label="Ettől"><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
         <Field label="Eddig"><input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></Field>
       </div>
-      <Loading loading={usage.loading} error={usage.error} />
+      <Loading loading={usage.loading || corrections.loading} error={usage.error || corrections.error} />
       <div className="table-wrap">
         <table>
           <thead><tr><th>Termék</th><th className="num">Felhasznált</th><th className="num">Selejtezett</th><th className="num">Költség</th></tr></thead>

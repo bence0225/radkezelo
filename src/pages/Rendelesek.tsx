@@ -140,6 +140,7 @@ function NewOrderModal({ open, onClose, onSaved }: { open: boolean; onClose: () 
     setError(null)
     const ids = items.map((r) => r.productId)
     if (new Set(ids).size !== ids.length) { setError('Egy termék csak egyszer szerepelhet a rendelésben — add össze a mennyiséget.'); return }
+    if (items.some((r) => !(Number(r.qty) > 0))) { setError('Minden tétel mennyiségének 0-nál nagyobbnak kell lennie.'); return }
     setBusy(true)
     const { data, error: orderError } = await supabase.from(T.orders)
       .insert({ azonosito: azonosito.trim(), location_id: Number(locationId), rendelve, megjegyzes: megjegyzes.trim() || null })
@@ -384,6 +385,7 @@ function ReceiveForm({ item, order, onCancel, onDone }: { item: OrderItem; order
   async function submit(e: FormEvent) {
     e.preventDefault()
     if (!session) return
+    if (!(amount > 0)) { setError('A mennyiségnek 0-nál nagyobbnak kell lennie.'); return }
     setBusy(true)
     setError(null)
     const count = Math.abs(Number(qty))

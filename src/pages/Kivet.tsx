@@ -78,7 +78,9 @@ export default function Kivet({ preset = null }: { preset?: ScrapPreset | null }
   // Kivételnél a lejárt tétel nem választható (selejtezni kell); a javasolt tétel a legkorábban
   // lejáró, még jó tétel. Selejtezésnél bármelyik választható, a legkorábban lejáró az első.
   const selectable = (r: StockRow) => mode === 'SELEJT' || !isExpired(r)
-  const wantedIdx = wanted ? rows.findIndex((r) => r.lot === wanted.lot && r.lejarat === wanted.lejarat) : -1
+  // A Készletből kért tétel csak akkor marad kiválasztva, ha ebben a módban választható
+  // (Selejtezésből a Kivét fülre váltva a lejárt tétel NEM maradhat kijelölve)
+  const wantedIdx = wanted ? rows.findIndex((r) => r.lot === wanted.lot && r.lejarat === wanted.lejarat && selectable(r)) : -1
   const firstOk = rows.findIndex(selectable)
   const key = stockKey !== '' && rows[Number(stockKey)] && selectable(rows[Number(stockKey)])
     ? stockKey
@@ -111,6 +113,14 @@ export default function Kivet({ preset = null }: { preset?: ScrapPreset | null }
     // (az adatbázis-trigger is ellenőrzi, lásd migration_no_negative_stock.sql)
     if (!selected) {
       setStatus({ kind: 'error', text: onlyExpired ? 'Ennek a terméknek csak lejárt tétele van ezen a lerakaton — selejtezni kell.' : 'Ebből a termékből ezen a lerakaton nincs készlet.' })
+      return
+    }
+    if (mode === 'KIVET' && isExpired(selected)) {
+      setStatus({ kind: 'error', text: 'Lejárt tételt nem lehet kivenni — a Selejtezés fülön lehet kivezetni.' })
+      return
+    }
+    if (!(amount > 0)) {
+      setStatus({ kind: 'error', text: 'A mennyiségnek 0-nál nagyobbnak kell lennie.' })
       return
     }
     if (amount > selected.mennyiseg) {

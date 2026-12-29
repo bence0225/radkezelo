@@ -19,6 +19,10 @@ környezetben is be kell állítani őket.
 Kizárólag a Supabase anon/publishable kulcsát használd frontend változóként; service-role kulcsot
 ne tegyél ide.
 
+## Tesztelés
+
+A teljes, lépésenkénti tesztforgatókönyv (elvárt eredményekkel, kipipálható oszloppal): [docs/TESZTFORGATOKONYV.md](docs/TESZTFORGATOKONYV.md).
+
 ## Felépítés
 
 - `src/lib/supabase.ts` — kliens; `src/lib/tables.ts` — táblanevek egy helyen; `src/lib/types.ts` — a 7 tábla típusai

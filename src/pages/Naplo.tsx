@@ -129,7 +129,7 @@ export default function Naplo() {
                 <td>{userName(m.felhasznalo_id)}</td>
                 <td>{m.megjegyzes}</td>
                 <td>
-                  {m.tipus !== 'JAVITAS' && !corrected.has(m.id) && (
+                  {m.tipus !== 'JAVITAS' && m.mennyiseg !== 0 && !corrected.has(m.id) && (
                     <button className="link" onClick={() => correct(m)}>Javítás</button>
                   )}
                   {corrected.has(m.id) && <span className="muted">javítva</span>}
