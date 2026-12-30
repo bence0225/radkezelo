@@ -4,17 +4,14 @@ import { supabase } from '../lib/supabase'
 import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
 import type { PlaceBalance, Product, Transfer, UsagePlace } from '../lib/types'
-import { Field, Loading, Notice } from '../components/ui'
+import { Field, Loading, Notice, type Status } from '../components/ui'
 import { SearchSelect } from '../components/SearchSelect'
 import { productOptions } from '../lib/search'
 import { QuantityField } from '../components/QuantityField'
 import { breakdown, fmtNum, packagingFields, round3, unitsOf } from '../lib/packaging'
 import { placeBalance } from '../lib/transfers'
-import { userNames } from '../lib/users'
-
-type Status = { kind: 'ok' | 'warn' | 'error'; text: string }
-
-const fmtTime = (iso: string) => new Date(iso).toLocaleString('hu-HU', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+import { useUserNames } from '../lib/users'
+import { fmtDateTime } from '../lib/format'
 
 // Átruházás két felhasználási hely között (pl. Elektív CT → Titkárság). A raktár készletét nem
 // érinti; legfeljebb annyi adható át, amennyi a kiinduló helyen az adott tételből nyilvántartva van
@@ -26,7 +23,7 @@ export default function Atruhazas() {
     () => supabase.from(T.products).select('id, nev, cikkszam, mertekegyseg, termek_csomagolasok(*)').order('nev').returns<Product[]>(),
     [],
   )
-  const users = useQuery(userNames, [])
+  const userName = useUserNames()
 
   const [honnan, setHonnan] = useState('')
   const [hova, setHova] = useState('')
@@ -66,7 +63,6 @@ export default function Atruhazas() {
       .order('idopont', { ascending: false }).limit(50).returns<Transfer[]>(),
     [],
   )
-  const userName = (id: string) => users.data?.find((u) => u.id === id)?.nev ?? '—'
 
   function resetItem() { setProductId(''); setTetelKey(''); setQty(''); setUnitName('') }
 
@@ -163,7 +159,7 @@ export default function Atruhazas() {
           <tbody>
             {(recent.data ?? []).map((t) => (
               <tr key={t.id}>
-                <td>{fmtTime(t.idopont)}</td>
+                <td>{fmtDateTime(t.idopont)}</td>
                 <td className="wrap">{t.products?.nev}</td>
                 <td>{t.lot ?? '—'} · {t.lejarat ?? '—'}</td>
                 <td className="num">

@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
 import type { NewMovement, Product, StockRow, UsagePlace } from '../lib/types'
-import { Field, Loading, Notice } from '../components/ui'
+import { Field, Loading, Notice, type Status } from '../components/ui'
 import { SearchSelect } from '../components/SearchSelect'
 import { productOptions } from '../lib/search'
 import { QuantityField } from '../components/QuantityField'
@@ -46,7 +46,7 @@ export default function Kivet({ preset = null }: { preset?: ScrapPreset | null }
   const [qty, setQty] = useState('')
   const [unitName, setUnitName] = useState('')
   const [megjegyzes, setMegjegyzes] = useState('')
-  const [status, setStatus] = useState<{ kind: 'ok' | 'warn' | 'error'; text: string } | null>(null)
+  const [status, setStatus] = useState<Status | null>(null)
   const [busy, setBusy] = useState(false)
 
   // Új "Selejtezés" kattintás a Készletben, miközben ez a képernyő már nyitva van
@@ -145,7 +145,6 @@ export default function Kivet({ preset = null }: { preset?: ScrapPreset | null }
       lejarat: selected.lejarat,
       mennyiseg: -amount, // kivét / selejt: −
       felhasznalo_id: session.user.id,
-      idopont: new Date().toISOString(),
       egysegar: null,
       // selejtezésnél az indok a megjegyzés elejére kerül (az adatbázis is megköveteli)
       megjegyzes: mode === 'SELEJT' ? `${indok}${extra ? `: ${extra}` : ''}` : extra || null,

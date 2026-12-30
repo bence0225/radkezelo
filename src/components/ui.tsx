@@ -1,5 +1,8 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 
+/** Egy művelet eredménye a képernyőn (Notice-ként jelenik meg). */
+export type Status = { kind: 'ok' | 'warn' | 'error'; text: string }
+
 export function Loading({ loading, error }: { loading?: boolean; error?: string | null }) {
   if (error) return <p className="msg error">Hiba: {error}</p>
   if (loading) return <p className="msg muted">Betöltés…</p>

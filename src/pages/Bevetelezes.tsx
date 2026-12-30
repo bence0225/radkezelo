@@ -4,7 +4,7 @@ import { supabase } from '../lib/supabase'
 import { T } from '../lib/tables'
 import { useQuery } from '../lib/useQuery'
 import type { NewMovement, Product } from '../lib/types'
-import { Field, Loading, Notice } from '../components/ui'
+import { Field, Loading, Notice, type Status } from '../components/ui'
 import { SearchSelect } from '../components/SearchSelect'
 import { productOptions } from '../lib/search'
 import { QuantityField } from '../components/QuantityField'
@@ -26,7 +26,7 @@ function BevetelezesForm() {
   const [lejarat, setLejarat] = useState('')
   const [egysegar, setEgysegar] = useState('')
   const [megjegyzes, setMegjegyzes] = useState('')
-  const [status, setStatus] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
+  const [status, setStatus] = useState<Status | null>(null)
   const [busy, setBusy] = useState(false)
 
   const product = products.data?.find((p) => String(p.id) === productId)
@@ -62,7 +62,6 @@ function BevetelezesForm() {
       lejarat: lejarat || null,
       mennyiseg: amount, // bevét: +
       felhasznalo_id: session.user.id,
-      idopont: new Date().toISOString(),
       egysegar: egysegar ? Number(egysegar) : null,
       megjegyzes: megjegyzes.trim() || null,
       javitott_mozgas_id: null,

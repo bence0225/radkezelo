@@ -97,7 +97,8 @@ export interface Movement {
   felhasznalasi_helyek?: Pick<UsagePlace, 'nev'> | null
 }
 
-export type NewMovement = Omit<Movement, 'id' | 'products' | 'locations' | 'felhasznalasi_helyek'>
+/** Új mozgás. Az időpontot az adatbázis adja (szerveridő), ezért itt nem kell megadni. */
+export type NewMovement = Omit<Movement, 'id' | 'idopont' | 'products' | 'locations' | 'felhasznalasi_helyek'>
 
 export type NotificationType = 'ALACSONY' | 'ELFOGYOTT' | 'NEGATIV' | 'LEJAR' | 'LEJART'
 

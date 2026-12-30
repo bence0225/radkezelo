@@ -55,7 +55,6 @@ export default function Naplo() {
       lejarat: m.lejarat,
       mennyiseg: -m.mennyiseg,
       felhasznalo_id: session.user.id,
-      idopont: new Date().toISOString(),
       egysegar: m.egysegar,
       megjegyzes: `Javítás (#${m.id})`,
       javitott_mozgas_id: m.id,

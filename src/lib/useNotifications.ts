@@ -31,6 +31,8 @@ export function useNotifications(userId: string | undefined, onNew?: (n: Ertesit
 
   useEffect(() => {
     if (!userId) return
+    // adatlekérés: a setState csak az await után fut, nem szinkron a render közben
+    // oxlint-disable-next-line react/set-state-in-effect
     load()
     const channel = supabase
       .channel(`ertesitesek-${userId}`)
